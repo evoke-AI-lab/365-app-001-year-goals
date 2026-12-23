@@ -4,6 +4,11 @@ export type Locale = 'zh-HK' | 'en'
 
 const zhHK = {
   back: '返回 {brand}',
+  loading: '正在準備課堂材料…',
+  needsJs: '請啟用 JavaScript，再重新載入。',
+  loadFailed: '課堂材料未能載入。請檢查連線或重新由入口網站開啟。',
+  retry: '重新載入',
+  starter: '這是開發範本。請先完成實際活動及測試，再加入課堂目錄。',
   credit: 'AI 額度 剩 {percent}%',
   source: '在 GitHub 查看原始碼',
   newTab: '（在新分頁開啟）',
@@ -30,6 +35,11 @@ export type Key = keyof typeof zhHK
 
 const en: Record<Key, string> = {
   back: 'Back to {brand}',
+  loading: 'Preparing the activity…',
+  needsJs: 'Enable JavaScript and reload the page.',
+  loadFailed: 'Could not load the activity. Check the connection or reopen it from the portal.',
+  retry: 'Reload',
+  starter: 'Development starter. Complete and test the activity before adding it to a class catalogue.',
   credit: 'AI credit {percent}% left',
   source: 'View the source on GitHub',
   newTab: ' (opens in a new tab)',

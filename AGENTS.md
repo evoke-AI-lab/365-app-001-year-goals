@@ -1,9 +1,11 @@
-# 365 app template
+# DD365 · School web app
 
 A light Next.js 16 starter for an app that runs under the 365 portal or on its own. It has no database, no login code and
 no key. `README.md` has the details, in Chinese and English.
 
-Is this a copy, for your own app? Then describe your app here instead, and keep the rules below.
+This project is based on evoke-AI-lab/365-app-template at 1ac2d7291f291a170032b360b342a7d3626c49c7.
+See 365.json and lesson/course.json for the particular product. The shell and login contract are shared.
+Change the lesson source, not public/work. Keep the programme usable without portal credentials.
 
 ## Commands
 

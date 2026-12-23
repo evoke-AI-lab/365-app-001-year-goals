@@ -1,0 +1,450 @@
+.w1 .wrail,
+.w1 .wInk {
+  position: fixed;
+  margin: 0;
+  border: 0;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.w1 .wrail {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--rail);
+  padding: 6px 11px calc(6px + env(safe-area-inset-bottom));
+  z-index: 1331;
+  color: #f0f8fc;
+  background: #0b2130f7;
+  box-shadow: inset 0 1px #ddefff39;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(15px);
+}
+.w1 .wInk {
+  inset: 0 0 var(--rail) 0;
+  width: 100%;
+  height: calc(100dvh - var(--rail));
+  pointer-events: none;
+  z-index: 1330;
+  touch-action: none;
+  user-select: none;
+}
+.w1 .wInk.ready {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.w1.wstage #wAlert {
+  bottom: calc(var(--rail) + 11px);
+}
+.w1 .wrail .wbutton {
+  height: 44px;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-weight: 620;
+  font-size: 16px;
+  line-height: 1;
+  color: #f8fbff;
+  border: 1px solid #f7feff24;
+  background: #132d3c;
+}
+.w1 .wrail .wbutton.only {
+  padding: 0;
+}
+.w1 .wrail .wbutton:hover {
+  background: #244553;
+}
+.w1 .wrail .wbutton[aria-pressed='true'] {
+  background: #ffdc68;
+  color: #0e2932;
+}
+.w1 .wrail [data-w='chalkAct'] {
+  color: #0d443e;
+  background: #d0f8e9;
+}
+.w1 .wrail [data-w='chalkAct']:hover {
+  background: white;
+}
+.w1 .wrail .wbutton[data-w='chalkExit'] {
+  border: none;
+  background: none;
+}
+.w1 .wrail .wbutton[data-w='chalkExit']:hover {
+  background: #163e50;
+}
+.w1.wstage {
+  --rail: calc(57px + env(safe-area-inset-bottom));
+  --extent: calc(100dvh - var(--rail));
+  padding-bottom: var(--rail);
+  min-height: 100dvh;
+  scroll-padding-bottom: var(--rail);
+}
+.w1.wstage #app > .mast,
+.w1.wstage .mast,
+.w1.wstage #app > .foot {
+  display: none;
+}
+.w1.wstage :is(input, select, button, a, textarea):focus {
+  scroll-margin-bottom: calc(var(--rail) + 8px);
+}
+.w1.wstage .geography {
+  width: min(96vw, 1560px);
+  padding-top: 9px;
+}
+.w1.wstage .geoDesk {
+  gap: 12px;
+}
+.w1.ridge.wfocus :is(.mapTitle, #stats, .profilePaper, .mapBar, .credit, .heightReason) {
+  display: none !important;
+}
+.w1.wfocus.ridge .geography {
+  width: 100%;
+  padding: 0;
+}
+.w1.wfocus.ridge .geoDesk {
+  display: block;
+}
+.w1.wfocus.ridge .mapPaper {
+  height: var(--extent);
+  border-radius: 0;
+  border: none;
+  max-height: none;
+}
+.w1.wfocus.ridge #mapPane {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  aspect-ratio: auto;
+}
+.w1.wfocus.ridge .sceneTabs {
+  padding: 6px max(10px, 2vw);
+}
+.w1.wfocus.ridge #heightBar {
+  padding: 6px max(16px, 2vw) 8px;
+}
+.w1.wfocus.ridge .heightTitle {
+  margin: 0;
+}
+.w1.wstage.blocks .frame {
+  width: min(96vw, 1600px);
+  padding-top: 12px;
+}
+.w1.wstage.blocks .blockfoot {
+  display: none;
+}
+.w1.wstage.blocks .blockhead {
+  margin-bottom: 12px;
+}
+.w1.wfocus.blocks .workspace {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+.w1.wfocus.blocks :is(.target, .blockhead) {
+  display: none;
+}
+.w1.wfocus.blocks .blockstage {
+  height: calc(var(--extent) - 175px);
+  min-height: 180px;
+}
+.w1.wstage.puppet .puppetdesk {
+  width: 96vw;
+  padding-block: 10px;
+}
+.w1.wfocus.puppet .puppetdesk {
+  width: 100vw;
+  min-height: var(--extent);
+  display: grid;
+  align-items: center;
+  padding: 0;
+}
+.w1.wfocus.puppet .stagegrid {
+  width: 100%;
+  display: block;
+}
+.w1.wfocus.puppet :is(.timeline, .direction, .storyhead, .stagehint) {
+  display: none !important;
+}
+.w1.wfocus.puppet .playarea {
+  width: min(100%, calc((var(--extent) - 104px) * 1.777778));
+  min-width: min(100%, 348px);
+  margin: auto;
+  border: none;
+  border-radius: 5px;
+}
+.w1.wstage.puppet:has(#app[inert]) .wrail,
+.w1.wstage.puppet:has(#app[inert]) .wInk {
+  visibility: hidden;
+}
+.w1.wstage.rain #app {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+.w1.wstage.rain #lab {
+  height: var(--extent);
+  min-height: 0;
+  max-height: none;
+  border-radius: 0;
+}
+.w1.wfocus.rain #lab {
+  display: block;
+}
+.w1.wfocus.rain #lab > .panel {
+  display: none;
+}
+.w1.wfocus.rain #lab .terrain,
+.w1.wfocus.rain #lab .terrain.flyingRain {
+  height: var(--extent);
+  min-height: min(var(--extent), 300px);
+  max-height: none;
+}
+.w1.wstage.figures #mathLab {
+  padding-block: 8px 14px;
+}
+.w1.wstage.figures .mathModel {
+  height: clamp(377px, calc(var(--extent) - 265px), 810px);
+}
+.w1.wfocus.figures #mathLab {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.w1.wfocus.figures :is(.mathBar, .mathAside) {
+  display: none;
+}
+.w1.wfocus.figures .mathGrid {
+  display: block;
+}
+.w1.wfocus.figures .mathWindow {
+  height: var(--extent);
+  border: 0;
+  border-radius: 0;
+}
+.w1.wfocus.figures .mathModel {
+  height: auto;
+  min-height: 0;
+  flex: 1;
+}
+.w1.wfocus.figures .mathAdjust {
+  padding: 9px max(20px, 6vw);
+  display: grid;
+  grid-template-columns: minmax(204px, 1fr) 2fr minmax(300px, 1.2fr);
+  gap: 20px;
+  align-items: center;
+}
+.w1.wfocus.figures .mathRangeRow {
+  font-size: 15px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.w1.wfocus.figures .mathRangeRow output {
+  font-size: 16px;
+}
+.w1.wfocus.figures .mathQuick {
+  margin: 0;
+}
+@media (max-width: 1080px) {
+  .w1.wfocus.figures .mathAdjust {
+    padding-inline: 12px;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 4px 18px;
+  }
+  .w1.wfocus.figures .mathQuick {
+    grid-column: 1/-1;
+  }
+  .w1.wstage.rain:not(.wfocus) #lab {
+    height: auto;
+    min-height: var(--extent);
+    overflow: visible;
+  }
+}
+@media (max-width: 690px) {
+  .w1.wstage {
+    --rail: calc(52px + env(safe-area-inset-bottom));
+  }
+  .w1 .wrail {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .w1 .wrail .wbutton {
+    min-height: 39px;
+    min-width: 39px;
+    height: 39px;
+    padding: 0 9px;
+    gap: 5px;
+    font-size: 14px;
+    border-radius: 11px;
+  }
+  .w1 .wrail .wbutton.only {
+    width: 39px;
+    padding: 0;
+  }
+  .w1 .wrail .wbutton:is([data-w='chalkFocus'], [data-w='chalkExit']) span {
+    display: none;
+  }
+  .w1.wfocus.figures .mathAdjust {
+    display: flex;
+    gap: 3px;
+    align-items: stretch;
+  }
+  .w1.wfocus.figures .mathModel {
+    min-height: 239px;
+  }
+  .w1.wstage.rain:not(.wfocus) #lab {
+    height: auto;
+  }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .w1.wstage {
+    --rail: calc(47px + env(safe-area-inset-bottom));
+  }
+  .w1 .wrail .wbutton {
+    height: 38px;
+    min-height: 38px;
+  }
+  .w1.wfocus.figures .mathAdjust {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    font-size: 13px;
+    gap: 5px;
+    padding: 3px 10px;
+  }
+  .w1.wfocus.figures .mathQuick,
+  .w1.wfocus.figures .mathHint {
+    display: none;
+  }
+  .w1.wfocus.ridge #heightBar {
+    padding: 3px 12px;
+  }
+  .w1.wfocus.ridge .heightTitle {
+    font-size: 13px;
+  }
+  .w1.wfocus.ridge .heightTitle b {
+    font-size: 14px;
+  }
+  .w1.wfocus.ridge .sceneTabs {
+    padding-block: 3px;
+  }
+  .w1.wfocus.ridge .sceneTabs .wbutton {
+    min-height: 34px;
+    padding: 6px 9px;
+  }
+}
+@media (max-width: 370px) {
+  .w1 .wrail .wbutton span {
+    display: none;
+  }
+  .w1 .wrail .wbutton {
+    width: 40px;
+  }
+}
+@media print {
+  .w1 .wrail,
+  .w1 .wInk {
+    display: none !important;
+  }
+  .w1.wstage {
+    padding: 0 !important;
+  }
+}
+.w1.wfocus.ridge .geography,
+.w1.wfocus.puppet .puppetdesk {
+  max-width: none;
+}
+.w1.wfocus.puppet .puppetdesk {
+  height: var(--extent);
+}
+.w1.wfocus.puppet .stagegrid {
+  margin: 0;
+  padding: 0;
+  max-height: var(--extent);
+}
+.mathFocusAnswer {
+  display: none;
+}
+.w1.wfocus.figures .mathFocusAnswer {
+  display: block;
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 96%;
+  border-radius: 11px;
+  color: #91ffd6;
+  padding: 6px 14px;
+  background: #062333eb;
+  border: 1px solid #73dddb34;
+  font-size: clamp(15px, 1.63vw, 25px);
+  line-height: 1.22;
+  font-weight: 720;
+  text-align: center;
+  white-space: nowrap;
+}
+.w1.wfocus.figures .mathModel:has(.mathFocusAnswer:not([hidden])) .mathHint {
+  display: none;
+}
+@media (max-width: 680px) {
+  .w1.wfocus.figures .mathFocusAnswer {
+    font-size: 13px;
+    bottom: 2px;
+    padding: 4px 7px;
+  }
+  .w1.wfocus.figures [data-kind='graph'] .mathFocusAnswer {
+    left: auto;
+    right: 5px;
+    transform: none;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .w1.wstage.blocks .frame {
+    width: 100%;
+    padding: 3px;
+  }
+  .w1.wstage.blocks .blockhead {
+    display: none;
+  }
+  .w1.wstage.blocks .workspace {
+    gap: 5px;
+  }
+  .w1.wstage.blocks:not(.wfocus) .workspace {
+    grid-template-columns: minmax(0, 1fr) 29vw;
+    align-items: start;
+  }
+  .w1.wstage.blocks .blockstage {
+    min-height: 125px;
+    height: auto;
+  }
+  .w1.wstage.blocks .playbox {
+    min-height: calc(var(--extent) - 7px);
+  }
+  .w1.wstage.blocks .playbox :is(.board-bottom, .board-tools) {
+    padding: 4px 8px;
+  }
+  .w1.wstage.blocks .playbox .board-bottom button {
+    min-height: 34px;
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+  .w1.wstage.blocks .target {
+    padding: 12px;
+    align-self: start;
+    max-height: calc(var(--extent) - 6px);
+    overflow: auto;
+    gap: 5px;
+  }
+  .w1.wstage.blocks .target .miniGrid {
+    --cell: min(21px, calc(51px / var(--h)), calc(102px / var(--n))) !important;
+  }
+  .w1.wstage.blocks .target #projections {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .w1.wstage.blocks .target .projection {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}

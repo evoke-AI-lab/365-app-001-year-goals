@@ -1,0 +1,241 @@
+.w1:is(.goals, .found) {
+  --hdr: 74px;
+  --limit: var(--extent, 100dvh);
+}
+.w1 .localHead {
+  background: #fffdf9f7;
+  border-bottom: 1px solid #e8e6df;
+  position: relative;
+  z-index: 4;
+  color: #142f48;
+}
+.localHead .mastrow,
+.localHead .wtools,
+.localHead .mastname {
+  display: flex;
+  align-items: center;
+}
+.w1 .localHead .mastrow {
+  height: var(--hdr);
+  gap: 10px;
+  padding-inline: clamp(16px, 3vw, 64px);
+  max-width: 1830px;
+  margin: auto;
+}
+.localHead .logo {
+  flex: none;
+  width: 38px;
+}
+.localHead .mastname {
+  gap: 13px;
+}
+.localHead h1 {
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+.localHead .mastname > span {
+  font-size: 12px;
+  font-weight: 770;
+  color: #577075;
+  letter-spacing: 0.12em;
+  border-right: 1px solid #deded5;
+  padding-right: 15px;
+}
+.localHead .wtools {
+  margin-left: auto;
+  gap: 6px;
+}
+.w1 .localHead .wstrip {
+  margin-left: 5px;
+  padding-left: 10px;
+  border-left: 1px solid #d5ddde;
+}
+.w1 .localHead .wbutton {
+  font-size: 15px;
+}
+.w1 .localHead .fill {
+  padding: 11px 20px;
+}
+.w1.wstage:is(.goals, .found) {
+  --hdr: 0px;
+}
+.w1 dialog:is(.lcPhoto, .lcRecord) {
+  width: min(552px, calc(100vw - 22px));
+}
+.lcPhoto .wbody,
+.lcRecord .wbody {
+  padding: 16px 20px;
+}
+.lcLens {
+  background: #eef2ed;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 16px;
+  min-height: min(32dvh, 185px);
+  position: relative;
+}
+.lcLens video,
+.lcLens canvas {
+  max-width: 100%;
+  max-height: min(44dvh, 415px);
+  object-fit: contain;
+  touch-action: none;
+  cursor: crosshair;
+}
+.lcLens .lcStatus {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  font-weight: 620;
+  max-width: 315px;
+  padding: 16px;
+}
+.lcStatus .wicon {
+  color: var(--w-teal);
+}
+.lcActions,
+.lcVoice {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 0 5px;
+}
+.lcHint {
+  font-size: 14px;
+  color: #546574;
+}
+.w1 .lcPhoto :is(.lcActions, .wfoot) button,
+.w1 .lcRecord .wfoot button {
+  padding: 10px 12px;
+  gap: 5px;
+}
+.lcVoice {
+  flex-direction: column;
+  gap: 13px;
+}
+.lcVoice audio {
+  width: 92%;
+}
+.lcPrompt {
+  font-size: 20px;
+  font-weight: 660;
+}
+.lcTimer {
+  border-radius: 50%;
+  height: 100px;
+  width: 100px;
+  display: grid;
+  place-items: center;
+  font-weight: 740;
+  font-size: 42px;
+  color: #005548;
+  background: #cef5de;
+}
+.rec .lcTimer {
+  background: #fbdfdf;
+  color: #c3283e;
+}
+.w1 :is(.lcPhoto, .lcRecord) .wfoot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+@media (max-width: 800px), (max-height: 600px) {
+  .w1:is(.goals, .found):not(.wstage) {
+    --hdr: 57px;
+  }
+  .w1 .localHead .mastrow {
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  .w1 .localHead .wstrip {
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+  .w1 .localHead .mastname > span {
+    display: none;
+  }
+  .w1 .localHead .wtools {
+    gap: 3px;
+  }
+  .w1 .localHead h1 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 680px) {
+  .w1 .localHead .mastrow {
+    padding: 0 7px;
+    gap: 2px;
+  }
+  .w1 .localHead .wbutton:not(.btnWide) span {
+    clip-path: inset(100%);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .w1 .localHead .wbutton:not(.btnWide) {
+    padding: 0;
+    width: 40px;
+    min-width: 40px;
+    gap: 0;
+  }
+  .w1 .localHead .wbutton.btnWide {
+    font-size: 14px;
+    padding: 7px 10px;
+    gap: 4px;
+  }
+  .w1 .localHead .wstrip {
+    gap: 0;
+  }
+  .w1 .lcPhoto :is(.lcActions, .wfoot) button,
+  .w1 .lcRecord .wfoot button {
+    padding: 9px 7px;
+    font-size: 14px;
+    gap: 4px;
+  }
+  .w1 dialog:is(.lcPhoto, .lcRecord) .wbody {
+    padding: 12px;
+  }
+  .w1 dialog:is(.lcPhoto, .lcRecord) .wfoot {
+    padding: 10px;
+    gap: 6px;
+  }
+}
+@media (max-width: 405px) {
+  .w1 .localHead .mastrow .wbutton.btnWide span {
+    clip-path: inset(100%);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .w1 .localHead .mastrow .wbutton,
+  .w1 .localHead .mastrow .wbutton.only {
+    width: 39px;
+    min-width: 39px;
+    padding: 0;
+  }
+  .w1 .localHead .mastrow .logo {
+    width: 30px;
+    min-width: 26px;
+  }
+}
+@media (max-width: 350px) {
+  .w1 .localHead .mastrow .wbutton,
+  .w1 .localHead .mastrow .wbutton.only {
+    width: 35px;
+    min-width: 35px;
+  }
+}
+@media print {
+  .localHead {
+    display: none !important;
+  }
+}

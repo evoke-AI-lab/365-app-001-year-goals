@@ -11,7 +11,7 @@ import { verifyIdentity } from '@/lib/identity'
  */
 export async function proxy(req: NextRequest) {
   const mode = getMode()
-  if (mode === 'standalone') return NextResponse.next()
+  if (mode === 'standalone') return allowed(req)
 
   const { pathname } = req.nextUrl
   if (pathname === '/api/health' || pathname === '/api/health/') return NextResponse.next()
@@ -27,10 +27,38 @@ export async function proxy(req: NextRequest) {
     return NextResponse.json({ error: { code: 'misconfigured', message } }, { status: 503, headers })
   }
 
-  if (await verifyIdentity(req.headers.get('x-365-identity'))) return NextResponse.next()
+  if (await verifyIdentity(req.headers.get('x-365-identity'))) return allowed(req)
 
   if (isApi) return NextResponse.json({ error: { code: 'unauthenticated' } }, { status: 401, headers })
   return htmlPage(noticePage('openFrom', `${getPortalUrl()}/${getSlug()}`), 401)
+}
+
+// Next uses the request nonce for its dynamic scripts. Forward request headers
+// to the Next server only. The public response contains the policy, never the identity.
+function allowed(req: NextRequest) {
+  if (req.nextUrl.pathname.startsWith('/api/') || req.nextUrl.pathname.startsWith('/work/')) {
+    return NextResponse.next()
+  }
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
+  const dev = process.env.NODE_ENV === 'development'
+  const policy = [
+    "default-src 'none'",
+    `script-src 'self' 'nonce-${nonce}'${dev ? " 'unsafe-eval'" : ''}`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data: blob:",
+    "img-src 'self' data: blob:",
+    "media-src 'self' data: blob:",
+    "worker-src blob:",
+    "connect-src 'self' blob: data:" + (dev ? ' ws: wss:' : ''),
+    "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+  ].join('; ')
+  const headers = new Headers(req.headers)
+  headers.set('content-security-policy', policy)
+  const response = NextResponse.next({request: {headers}})
+  response.headers.set('content-security-policy', policy)
+  response.headers.set('referrer-policy', 'no-referrer')
+  response.headers.set('x-content-type-options', 'nosniff')
+  return response
 }
 
 const htmlPage = (html: string, status: number) =>
