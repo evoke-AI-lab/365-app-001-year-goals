@@ -1,14 +1,31 @@
 {
-  "slug": "demo",
-  "name": { "zh-HK": "示範 App", "en": "Demo app" },
-  "tagline": { "zh-HK": "輸入一段文字，AI 逐字回應", "en": "Type something and the AI answers as it writes" },
-  "description": { "zh-HK": "365 App 範本的示範頁。", "en": "The demo page of the 365 app template." },
-  "audiences": ["teacher"],
-  "subjects": ["cross"],
-  "levels": ["primary", "secondary"],
-  "usesAi": true,
+  "slug": "year-goals",
+  "name": {
+    "zh-HK": "年度目標設定",
+    "en": "A Year of Goals"
+  },
+  "tagline": {
+    "zh-HK": "今年，你想完成甚麼目標？",
+    "en": "What would you like to accomplish this year?"
+  },
+  "description": {
+    "zh-HK": "訂立年度目標，寫下第一步及下次檢視日期。用圖層、畫筆與貼紙製作目標卡，下載並自行分享。",
+    "en": "Choose a yearly goal, a first step and a review date. Draw, layer and decorate a card to download or share."
+  },
+  "audiences": [
+    "teacher",
+    "student"
+  ],
+  "subjects": [
+    "cross"
+  ],
+  "levels": [
+    "primary",
+    "secondary"
+  ],
+  "usesAi": false,
   "licence": "MIT",
-  "repoUrl": "https://github.com/evoke-AI-lab/365-app-template",
-  "author": "StarlingMind",
+  "repoUrl": "https://github.com/evoke-AI-lab/365-app-001-year-goals",
+  "author": "DD365",
   "screenshots": []
 }

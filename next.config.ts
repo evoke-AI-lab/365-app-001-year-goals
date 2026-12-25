@@ -11,6 +11,10 @@ const basePath = portalUrl ? `/${getSlug()}` : ''
 
 const config: NextConfig = {
   output: 'standalone',
+  devIndicators: false,
+  // Each package builds on its own, including when checked out inside a larger school workspace.
+  turbopack: { root: process.cwd() },
+  outputFileTracingRoot: process.cwd(),
   ...(portalUrl && { basePath }),
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   // Under the portal, Next's image optimiser cannot fetch the app's own images, so serve them as they are.

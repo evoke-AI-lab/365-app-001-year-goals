@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { Notice, Shell } from '@/components/Shell'
 import { getBrandName, manifest } from '@/lib/config'
@@ -9,10 +9,11 @@ import './globals.css'
 export async function generateMetadata(): Promise<Metadata> {
   const locale = (await getUser())?.locale ?? 'zh-HK'
   const brand = getBrandName()
-  return { title: manifest.name[locale] + (brand && ` – ${brand}`) }
+  return { title: manifest.name[locale] + (brand && ` – ${brand}`), description: manifest.description[locale], referrer: 'no-referrer', icons: { icon: (process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/work/mark.svg' } }
 }
 // Every page shows the user of the current request, so none may be rendered once at build time and reused.
 export const dynamic = 'force-dynamic'
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // This only decides what the frame shows. Next renders each page on its own, not inside this layout, so a page that

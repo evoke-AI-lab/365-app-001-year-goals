@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { getBalance } from '@/lib/ai'
-import { getBrandName, getMode, getPortalUrl, getRepoUrl, getSlug, manifest } from '@/lib/config'
+import { getBrandName, getMode, getPortalUrl, getRepoUrl, getSlug, manifest, TEMPLATE_REPO_URL } from '@/lib/config'
 import { t } from '@/lib/i18n'
 import type { AppUser } from '@/lib/user'
 
@@ -11,35 +11,29 @@ import type { AppUser } from '@/lib/user'
 export async function Shell({ user, children }: { user: AppUser; children: ReactNode }) {
   const locale = user.locale
   const portalUrl = getMode() === 'portal' ? getPortalUrl() : null
-  const balance = portalUrl ? await getBalance(user) : null
+  const balance = portalUrl && manifest.usesAi ? await getBalance(user) : null
   const brand = getBrandName()
-  const repoUrl = getRepoUrl()
+  const repoUrl = manifest.repoUrl === TEMPLATE_REPO_URL ? null : getRepoUrl()
 
   return (
-    <div className="shell">
-      <header className="bar">
-        <div className="bar-row">
-          {portalUrl && (
-            <a href={portalUrl} className="bar-back" aria-label={t(locale, 'back', { brand })}>
-              <span aria-hidden="true">←</span> {brand}
+    <div data-dd365-shell={portalUrl ? 'portal' : 'standalone'}>
+      {portalUrl && (
+        <div data-dd365-bar="" role="banner">
+          <a href={portalUrl} aria-label={t(locale, 'back', { brand })}>
+            <span aria-hidden="true">←</span> {brand}
+          </a>
+          <span data-dd365-name="">{manifest.name[locale]}</span>
+          {balance && (
+            <a data-dd365-credit="" href={portalUrl + '/credit'}>
+              {t(locale, 'credit', { percent: String(balance.leftPercent) })}
             </a>
           )}
-          <span className="bar-app">{manifest.name[locale]}</span>
-          {portalUrl && (
-            <span className="bar-end">
-              {balance && (
-                <a href={`${portalUrl}/credit`} className="bar-credit">
-                  {t(locale, 'credit', { percent: String(balance.leftPercent) })}
-                </a>
-              )}
-              <span className="bar-user">{user.name}</span>
-            </span>
-          )}
+          <span data-dd365-user="">{user.name}</span>
         </div>
-      </header>
-      <main id="main" className="page">{children}</main>
+      )}
+      {children}
       {repoUrl && (
-        <footer className="foot">
+        <footer data-dd365-source="">
           <a href={repoUrl} target="_blank" rel="noopener noreferrer">
             {t(locale, 'source')}<span className="sr-only">{t(locale, 'newTab')}</span>
           </a>
