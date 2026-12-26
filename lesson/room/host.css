@@ -1,0 +1,92 @@
+/* A single bar occupies the original header slot. Do not move a canvas, change the subject's layout
+   hierarchy, or show the original and common navigation together by default. */
+body [data-dd365-work] header[data-dd365-v2] > dd365-bar {
+  display: block !important;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  flex: 1 0 auto;
+}
+body [data-dd365-work] header[data-dd365-v2]:not([data-dd365-original]) > :not(dd365-bar) {
+  display: none !important;
+}
+body [data-dd365-work] header[data-dd365-v2]:not([data-dd365-original]) {
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  flex-wrap: nowrap !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+body [data-dd365-work] header[data-dd365-original] {
+  display: block !important;
+  height: auto !important;
+  max-height: none !important;
+}
+body:has(> dd365-desk[open]) {
+  overflow: hidden !important;
+}
+dd365-desk {
+  position: static;
+  display: contents;
+}
+[data-dd365-shell='portal'] [data-dd365-bar] {
+  font-family: var(--starling-font);
+  background: #fff;
+}
+body [data-dd365-work] #studio > header[data-dd365-v2]:not([data-dd365-original]),
+body [data-dd365-work] #app > header[data-dd365-v2]:not([data-dd365-original]),
+body [data-dd365-work] #top[data-dd365-v2]:not([data-dd365-original]) {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+}
+body [data-dd365-work] header[data-dd365-v2]:not([data-dd365-original]):has(+ #workspace) {
+  margin-bottom: 12px !important;
+}
+body [data-dd365-work] #top[data-dd365-v2]:not([data-dd365-original]) {
+  margin-bottom: 10px !important;
+}
+body [data-dd365-work] #w4 header[data-dd365-v2]:not([data-dd365-original]) {
+  margin-bottom: 8px !important;
+}
+@media (max-width: 760px) {
+  body [data-dd365-work] header[data-dd365-v2]:not([data-dd365-original]):has(+ #workspace),
+  body [data-dd365-work] #w4 header[data-dd365-v2]:not([data-dd365-original]),
+  body [data-dd365-work] #top[data-dd365-v2]:not([data-dd365-original]) {
+    margin-bottom: 4px !important;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* 012's compact performance view clips the old header until a keyboard enters it. */
+  body [data-dd365-work] #top[data-dd365-v2] {
+    position: relative !important;
+    clip-path: none !important;
+    overflow: visible !important;
+    margin-top: 0 !important;
+  }
+  body:has(#top[data-dd365-v2]) [data-dd365-shell='portal'] [data-dd365-bar] {
+    position: relative;
+    width: auto;
+    background: #fff;
+    padding-inline: 14px;
+    top: auto;
+    left: auto;
+  }
+  body:has(#top[data-dd365-v2]):has([data-dd365-shell='portal']) {
+    --dd365-inset: 45px;
+  }
+}
+@media print {
+  body [data-dd365-work] header[data-dd365-v2] > dd365-bar,
+  dd365-desk,
+  dd365-bar {
+    display: none !important;
+  }
+}

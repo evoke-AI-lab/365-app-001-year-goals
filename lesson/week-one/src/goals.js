@@ -241,7 +241,7 @@ function writing() {
  <div class="gFields">
  ${field('goal', '今年我想…', '例如，畫出我眼中的 12 個香港街景', 2)}
  ${field('step', '第一步', '何時開始？第一步做甚麼？', 2)}
- <div class="gRow">${field('name', '署名', '用花名都得')}${field('year', '年份', '2027')}</div>
+ <div class="gRow">${field('name', '署名', '可使用筆名')}${field('year', '年份', '2027')}</div>
  <details class="gTag" ${precision ? 'open' : ''}><summary>${icon('Tag', 16)}<span>${esc(s.tag || '加個小標題')}</span>${icon('Pencil', 14)}</summary>
  ${field('tag', '卡上小標題', '年度目標設定')}</details>
  </div>
