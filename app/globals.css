@@ -1,23 +1,210 @@
-/* No reset on the teaching surface. Existing instruments have different grids,
-   print rules and colour systems. Only the portal chrome uses these selectors. */
-[data-dd365-shell], [data-dd365-work] { display: contents; }
-body:has([data-dd365-shell="portal"]) { --dd365-inset: 36px; }
-[data-dd365-bar] { box-sizing: border-box; height: 36px; background: #122426; color: #eff7f5; font: 13px/1.1 system-ui,sans-serif; display: flex; align-items: center; gap: clamp(10px,2.2vw,32px); padding-inline: max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right)); }
-[data-dd365-bar] a { display:flex; align-items:center; gap:6px; color:#a2f7dc; text-decoration:none; font-weight:620; height:100%; white-space:nowrap; }
-[data-dd365-bar] a:focus-visible { outline: 2px solid #f0d180; outline-offset: -3px; }
-[data-dd365-name] { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-[data-dd365-user] { color:#d0e5df; max-width:24vw; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
-[data-dd365-wait]:not([hidden]) { position:fixed; inset:0; padding:20px; align-content:center; display:grid; justify-items:center; background:#f6f6f1; color:#182f30; text-align:center; z-index:2147483646; font:15px/1.5 system-ui,sans-serif; }
-[data-dd365-wait] strong { font-size:clamp(25px,4vw,42px); font-weight:670; letter-spacing:-.035em; }
-[data-dd365-wait]:not([data-failed])::after { content:""; width:96px; height:4px; border-radius:4px; background:linear-gradient(90deg,#b7ddd8,#00796d,#b7ddd8); background-size:200% 100%; animation: dd365-ready 1s ease-in-out infinite alternate; }
-[data-dd365-wait]:not([data-failed]) button { display:none; }
-[data-dd365-wait] button { background:#14524b; color:white; border:0; border-radius:10px; padding:12px 24px; font:inherit; cursor:pointer; }
-[data-dd365-source] { padding: 18px; color:#1c4542; background:#f6f8fa; font:14px system-ui; text-align:center; }
-[data-dd365-source] a { color:inherit; }
-[data-dd365-source] .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-body:has(main.notice) { margin:0; }
-main.notice { min-height:100dvh; box-sizing:border-box; text-align:center; display:grid; align-content:center; padding:24px; color:#122426; background:#f6f8fa; font:16px/1.5 system-ui,sans-serif; }
-main.notice h1 { margin:4px auto; font-size:20px; }
-@keyframes dd365-ready { to { background-position: 100% 0; } }
-@media (prefers-reduced-motion:reduce) { [data-dd365-wait]::after { animation:none!important; } }
-@media print { [data-dd365-bar],[data-dd365-source],[data-dd365-wait] {display:none!important} }
+/* The template's portal chrome. Keep a lesson's fonts, grids and print layout local to it. */
+[data-dd365-shell],
+[data-dd365-work] {
+  display: contents;
+}
+
+:root {
+  --starling-brand: #174f7f;
+  --starling-strong: #0f3a5e;
+  --starling-tint: #e8f0f7;
+  --starling-ink: #17232e;
+  --starling-secondary: #4b5967;
+  --starling-line: #dde5ec;
+  --starling-mist: #f3f6f9;
+  --starling-font:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang HK', 'Noto Sans HK',
+    'Microsoft JhengHei', 'Heiti TC', sans-serif;
+  --starling-gutter: 24px;
+}
+
+:root:lang(zh-HK) {
+  --starling-font:
+    'PingFang HK', 'Noto Sans HK', 'Microsoft JhengHei', 'Heiti TC', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --starling-gutter: 16px;
+  }
+}
+
+/* Reserve the same height in the activity's viewport, even with the fallback renderer. */
+body:has([data-dd365-shell='portal']) {
+  --dd365-inset: 45px;
+}
+
+[data-dd365-shell='portal'] [data-dd365-bar] {
+  display: flex;
+  height: var(--dd365-inset);
+  box-sizing: border-box;
+  gap: clamp(12px, 2vw, 20px);
+  align-items: center;
+  padding-inline: max(var(--starling-gutter), env(safe-area-inset-left))
+    max(var(--starling-gutter), env(safe-area-inset-right));
+  border-bottom: 1px solid var(--starling-line);
+  background: white;
+  font: 500 14px/1.4 var(--starling-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--starling-ink);
+  text-align: start;
+}
+[data-dd365-bar] a,
+[data-dd365-source] a,
+main.notice a {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 6px;
+  color: var(--starling-brand);
+  font: 650 14px/1.4 var(--starling-font);
+  text-decoration: none;
+  text-underline-offset: 3px;
+  touch-action: manipulation;
+}
+[data-dd365-bar] a {
+  white-space: nowrap;
+}
+[data-dd365-bar] a:hover,
+[data-dd365-source] a:hover,
+main.notice a:hover {
+  text-decoration: underline;
+  color: var(--starling-strong);
+}
+[data-dd365-bar] a:focus-visible,
+[data-dd365-source] a:focus-visible,
+[data-dd365-wait] button:focus-visible,
+main.notice a:focus-visible {
+  outline: 2px solid var(--starling-brand);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+[data-dd365-name],
+[data-dd365-user] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-dd365-name] {
+  flex: 1;
+  min-width: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--starling-line);
+  font-weight: 650;
+}
+[data-dd365-user] {
+  color: var(--starling-secondary);
+  max-width: min(25vw, 12rem);
+}
+[data-dd365-credit] {
+  color: var(--starling-brand);
+}
+[data-dd365-wait]:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--starling-ink);
+  background: #fff;
+  text-align: center;
+  z-index: 2147483646;
+  font: 16px/1.5 var(--starling-font);
+}
+[data-dd365-wait] strong {
+  font-size: clamp(22px, 4vw, 30px);
+  font-weight: 700;
+}
+[data-dd365-wait] img {
+  display: block;
+  margin: 0 auto 6px;
+  width: 72px;
+  height: 72px;
+}
+[data-dd365-wait] p {
+  margin: 0;
+  color: var(--starling-secondary);
+}
+[data-dd365-wait]:not([data-failed])::after {
+  content: '';
+  width: 100px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--starling-tint), var(--starling-brand), var(--starling-tint));
+  background-size: 220% 100%;
+  animation: dd365-ready 1.1s ease-in-out infinite alternate;
+}
+[data-dd365-wait]:not([data-failed]) button {
+  display: none;
+}
+[data-dd365-wait] button {
+  border: 0;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: 8px;
+  color: white;
+  background: var(--starling-brand);
+  cursor: pointer;
+  font: 600 15px/1.4 var(--starling-font);
+}
+[data-dd365-source] {
+  display: block;
+  min-height: 44px;
+  padding: 10px var(--starling-gutter);
+  border-top: 1px solid var(--starling-line);
+  color: var(--starling-secondary);
+  background: var(--starling-mist);
+  text-align: center;
+}
+[data-dd365-source] .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+body:has(main.notice) {
+  margin: 0;
+}
+main.notice {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--starling-ink);
+  background: var(--starling-mist);
+  text-align: center;
+  font: 16px/1.5 var(--starling-font);
+}
+main.notice h1 {
+  margin: 0 auto;
+  font-size: 20px;
+}
+main.notice p {
+  margin: 0;
+}
+@keyframes dd365-ready {
+  to {
+    background-position: 100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-dd365-wait]::after {
+    animation: none !important;
+  }
+}
+@media print {
+  [data-dd365-shell='portal'] [data-dd365-bar],
+  [data-dd365-source],
+  [data-dd365-wait] {
+    display: none !important;
+  }
+}

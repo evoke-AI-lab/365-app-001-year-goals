@@ -1,3 +1,4 @@
+import { drawStarling } from '../../room/signature.mjs'
 import sky from '../art/play/sky.webp'
 import cards from '../art/play/postcards.webp'
 import { sticker, readySheets } from './sticker-book.js'
@@ -212,12 +213,7 @@ function title(s, g, h) {
   g.stroke()
   g.setLineDash([])
   const foot = t + gap * 0.905
-  g.save()
-  g.translate(103, foot)
-  g.rotate(-Math.PI / 4)
-  for (let i = 0; i < 4; i++)
-    box(g, -25 + (i % 2) * 29, -25 + Math.floor(i / 2) * 29, 21, 21, 4, i === 0 || i === 3 ? fg : accent)
-  g.restore()
+  drawStarling(g, 73, foot - 30, 67)
   g.fillStyle = fg
   g.font = '800 35px ' + face
   g.textAlign = 'left'

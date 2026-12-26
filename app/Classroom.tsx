@@ -61,6 +61,7 @@ export function Classroom({ lesson, bodyClass, markup, title, locale, css, scrip
     <link rel="preload" href={css} as="style" />
     <link rel="preload" href={script} as="script" />
     <div data-dd365-wait="" role="status" ref={pending}>
+      <img alt="" width="72" height="72" src={(process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/work/resources/app-icon.svg'} />
       <strong>{title}</strong><p>{t(locale, 'loading')}</p>
       <button type="button" onClick={() => location.reload()}>{t(locale, 'retry')}</button>
     </div>

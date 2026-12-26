@@ -36,10 +36,32 @@ The language of the portal navigation follows the signed-in user or browser. The
 
 The learning activities are source modules, mounted directly on this Next.js page. Edit the entries below, run `pnpm lesson` and reload during development. Do not edit `public/work`. Keep the registered slug fixed. Check public access to `repoUrl` before portal registration. Clear media separately before redistribution.
 
-- `main` → `lesson/week-one/entry.js`
+- `main` → `lesson/room/main-boot.mjs` → `lesson/week-one/entry.js`
 
 ## Source
 
 [https://github.com/evoke-AI-lab/365-app-template](https://github.com/evoke-AI-lab/365-app-template/tree/1ac2d7291f291a170032b360b342a7d3626c49c7) · 1ac2d7291f291a170032b360b342a7d3626c49c7
 
 MIT 適用於程式碼。第三方程式、標誌、示例錄音、圖像和教材各有授權範圍。 / Code is MIT. Separate rights apply to third-party code, logos, sample recordings, artwork and classroom materials.
+
+## 在課堂試用
+
+<img src="lesson/resources/app-icon.svg" width="48" height="48" alt="">  [課堂畫面 / Activity preview](catalogue/preview.webp)
+
+1. 選擇「電車漫遊」作為卡面背景。開啟「教學」，選擇時間及提問，投影一條問題。結束投影後檢查剛才的操作是否保留。
+2. 「派題」只分享預設的活動和步驟。在同一裝置試用時可以列印任務紙。連結沿用入口的登入要求。
+3. 學生在「檔案」另存 `.dd365card`。這是三欄短答，作品本身須使用原有儲存或匯出方式。經學校原有渠道收回檔案後，在「看回應」開啟同一活動的學習卡，最多 50 張。
+
+教師桌和活動共用分頁，沒有獨立權限。只分享題目視窗。使用同頁投影時，先停止分享螢幕再返回回應。完成後清除回應、關閉分頁，並按校方指引處理已下載的檔案。
+
+「飛向新一年的願望紙機」是本作圖示。`lesson/mark.svg` 用於分頁，`catalogue/icon.png` 供目錄裁切。合併並公開後才可測試 `365.json` 的圖片網址。已登記作品須在入口另行核對圖示設定。修改提問請編輯 `lib/i18n.ts`，學科按鈕對應見 `lesson/room/routes.mjs`。
+
+## Classroom check
+
+1. Turn your goal into one thing you can do this week. Draw your first step. Open Teach, pick a duration and project a prompt. Return to the activity and check that the last change is still there.
+2. Assign shares the preset and the step only. Print a task sheet for a local trial. Portal links keep the existing sign-in requirements.
+3. In Files, save a `.dd365card` separately from any native project or export. Collect the three short answers through the school's existing channel. Review opens up to 50 cards for the same activity and view.
+
+The desk shares this tab with the learner and has no role gate. Share only the question window. Stop screen sharing before returning to responses. Clear responses, close the tab and handle downloaded files according to the school's policy.
+
+The compact tab icon is `lesson/mark.svg`. The directory crops `catalogue/icon.png`. Check the image URLs in `365.json` after the reviewed branch is merged and public. For existing listings, verify the portal's own image fields too. Edit prompts in `lib/i18n.ts` and subject bindings in `lesson/room/routes.mjs`. The language control applies to the shared tools and supported lesson screens.
