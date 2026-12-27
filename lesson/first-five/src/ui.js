@@ -1,4 +1,6 @@
 import { nameOf } from '../../week-one/src/lineup.js'
+import { downloadReceipt } from './download-receipt.js'
+const progressReceipt=downloadReceipt('project')
 // icons: ChevronLeft ChevronRight X Check CheckCheck Undo2 Redo2 FolderOpen Download Upload FileDown FileUp Image Save Printer Menu CircleHelp CircleAlert RefreshCcw RotateCcw Trash2 Plus Minus Play Pause ArrowRight ArrowLeft ChevronDown MoreHorizontal BookOpen FilePlus2 ExternalLink Expand Shrink Copy Pencil Settings2 Eye Info
 const paths = __ICONS__
 export const app = __APP__,
@@ -143,6 +145,7 @@ export function ensure(v, msg = '檔案內容有誤，請選擇這款應用匯�
 }
 export function touch(v = true) {
   dirty = v
+  progressReceipt.change(dirty)
 }
 export const isDirty = () => dirty
 export const mayLeave = () => !dirty || confirmAction('離開目前工作？', '未儲存的修改將會遺失。', '繼續', true)
@@ -157,6 +160,7 @@ export function shortcuts({ save, undo }) {
   undoKey = undo
 }
 document.addEventListener('keydown', (e) => {
+  if (app === 'ridge' && !$('#terrain')) return
   if (!(e.metaKey || e.ctrlKey) || document.querySelector('dialog[open]')) return
   if (e.key.toLowerCase() === 's' && saveKey) {
     e.preventDefault()
@@ -189,7 +193,7 @@ export function saveWork(state, name = meta.name, kind = app, reset = true) {
     JSON.stringify({ app: kind, version: 1, state }),
     'application/json',
   )
-  if (reset) touch(false)
+  if (reset && dirty) progressReceipt.request(()=>touch(false))
   say('已要求下載，請核對檔案。')
 }
 export async function openWork(read, { kind = app, max = 40, ask = true } = {}) {
@@ -200,7 +204,7 @@ export async function openWork(read, { kind = app, max = 40, ask = true } = {}) 
   try {
     data = JSON.parse(await f.text())
   } catch {
-    fail('未能讀取，請選擇 JSON 工作檔。')
+    fail('請選擇先前以「儲存進度」下載的作品檔。')
   }
   ensure(
     data?.version === 1 && data.app === kind && data.state,

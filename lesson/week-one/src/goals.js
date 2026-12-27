@@ -4,6 +4,7 @@ import {
   followCode,
   studioHead,
   timeline,
+  filePicker,
   takePhoto,
   readProject,
   writeProject,
@@ -21,9 +22,9 @@ import {
   ratios,
   papers,
   presets,
-  limits,
   counts,
   parseScene,
+  dayOK,
   maxLayers,
   maxStrokes,
   maxDots,
@@ -31,6 +32,9 @@ import {
 import {
   painterReady,
   drawCard,
+  photoReady,
+  keepCover,
+  coverOf,
   wallpaper,
   H,
   loadPhotos,
@@ -44,6 +48,14 @@ import {
 } from './card-painter.js'
 import { stickerIcon } from './sticker-book.js'
 import { shareCard, weekBook, templateBook } from './goals-sheets.js'
+import { cardLanguage, words, guidePage, ribbon, footer, paperPicker, downloadCheck } from './goal-start.js'
+import { chooseGoal, matchChoice, sampleFor, personalise } from './goal-path.js'
+import { cardPlan, fieldAt, withLayout } from './goal-layout.js'
+import { coverPhoto, adjustCover } from './cover-photo.js'
+import { posterStudio } from './goal-poster.js'
+import { swipePages } from './goal-swipe.js'
+import { textField, watchFields } from './goal-fields.js'
+import { reviewDate } from './goal-start.js'
 const tabs = [
   ['寫目標', 'PenLine'],
   ['貼紙', 'Sticker'],
@@ -60,7 +72,28 @@ const round = (v, n = 1) => Math.round(v * 10 ** n) / 10 ** n
 const tap = (a, v, name, html, active = false, attrs = '') =>
   `<button type="button" data-w="${a}" data-v="${esc(v)}" aria-label="${esc(name)}" aria-pressed="${active}" title="${esc(name)}" ${attrs}>${html}</button>`
 const openCode = () => Math.max(0, codes.indexOf(location.hash.slice(1).toUpperCase()))
+// QR assignments and explicit template links still open their original lesson.
+const entry = new URLSearchParams(location.search)
+const studio = ['prepare', 'task', 'step', 'edit'].some((k) => entry.has(k)) ? null : entry.get('studio') || ''
+let phase = openCode() === 0 && studio !== null ? 0 : -1
+let paperTab = studio === 'layouts' ? 2 : 0,
+  photoTicket = 0
+// Keep print choices through edits of one card. No browser storage and no
+// carry-over when someone starts a new card or opens another pupil's work.
+let posterChoices =
+  studio === 'stamps' || studio === 'poster'
+    ? {
+        mode: ['day', 'week', 'month'].find((m) => entry.get('period') === m),
+        day: /^(?:[1-9]|1[0-2])$/.test(entry.get('month')) ? Number(entry.get('month')) - 1 : undefined,
+        large: entry.get('size') === 'large',
+      }
+    : {}
+const guiding = () => phase >= 0
+// An anchor click only requests a download. Safari can still cancel it.
+// Only the pupil can confirm the copy, and only for this exact revision.
+let pendingDownload = null
 const project = timeline(scene(openCode()), (_, cause) => {
+  window.dispatchEvent(new CustomEvent('dd365:project',{detail:{channel:'goal',dirty:project.dirty()}}))
   sync()
   if (cause === 'history' || cause === 'reset') reload()
 })
@@ -123,6 +156,7 @@ $('#app').innerHTML =
  <button data-w="gFormat" class="gRatio" aria-label="更改卡片比例"></button>
  ${btn('gView', '放大編輯', 'Maximize2', 'ghost')}</div>
  <div id="gFrame">
+ <div class="gFlip" hidden></div>
  <div class="gSurface">
  <canvas id="gArt" tabindex="0" width="1080" height="1350" aria-label="目標卡"></canvas>
  <div class="gSelect" hidden><span class="gsCorner"></span><span class="gsCorner"></span>
@@ -133,14 +167,33 @@ $('#app').innerHTML =
  </div>
  <div class="gShelf" aria-live="polite"></div></div>
  <section class="gRight" aria-label="卡片工具">
+ <div class="gPath" hidden></div>
  <div class="gTabs" role="group" aria-label="選擇工具">${tabs.map(([name, i], n) => tap('gTab', n, name, icon(i, 21) + '<span>' + name + '</span>', n === tab)).join('')}</div>
  <div class="gTray" id="gTray"><p>準備畫紙…</p></div>
+ <div class="gWorkNotice" hidden></div><div class="gFoot" hidden></div>
  </section></main>`
 const art = $('#gArt'),
   surface = $('.gSurface'),
   tray = $('.gTray'),
   outline = $('.gSelect')
+watchFields(tray)
+function progressNotice() {
+  const dirty = project.dirty()
+  if (!dirty || pendingDownload !== read()) pendingDownload = null
+  document.body.classList.toggle('gPendingDownload', !!pendingDownload)
+  const note = $('.gWorkNotice')
+  note.hidden = !dirty
+  const t = words()
+  if (dirty && note.lang !== cardLanguage()) {
+    note.lang = cardLanguage()
+    note.innerHTML = `<span role="status"><b>${esc(t.unsaved)}</b> ${esc(t.saveBefore)}</span>
+      ${downloadCheck(t)}
+      ${btn('gSaveNow', t.stampSave, 'Save', 'ghost', '', 'title="' + esc(t.saveTitle) + '"')}`
+  }
+  document.body.classList.toggle('gUnsaved', dirty)
+}
 function sync() {
+  progressNotice()
   $('[data-w=gUndo]').disabled = !project.back()
   $('[data-w=gRedo]').disabled = !project.forward()
   const [label, format] = ratios[read().ratio]
@@ -155,17 +208,32 @@ function sync() {
   )
 }
 function screen(s = read()) {
-  if (!ready) return
+  if (!ready || !photoReady(s)) return
   drawCard(art, s)
   surface.style.setProperty('--ratio', String(1080 / H(s)))
   bounds(s)
+}
+let miniatureFrame = 0
+function queueMiniatures() {
+  if (miniatureFrame || paperTab !== 2 || !$('.gLayouts', tray)) return
+  miniatureFrame = requestAnimationFrame(() => {
+    miniatureFrame = 0
+    const s = read()
+    if (!ready || !photoReady(s)) return
+    for (const c of $$('.gLayouts canvas', tray)) {
+      drawCard(c, withLayout(s, +c.parentElement.dataset.v), null, 216)
+    }
+  })
 }
 function schedule() {
   if (paintQueued) return
   paintQueued = true
   requestAnimationFrame(() => {
     paintQueued = false
-    if (!action) screen()
+    if (!action) {
+      screen()
+      queueMiniatures()
+    }
   })
 }
 function bounds(s = read()) {
@@ -179,17 +247,40 @@ function bounds(s = read()) {
 }
 function scaleBoard() {
   const box = $('#gFrame'),
-    w = box.clientWidth,
+    w = box.clientWidth - ($('.gFlip').hidden ? 0 : 94),
     h = box.clientHeight
   if (w < 1 || h < 1) return
   const r = 1080 / H(read())
   surface.style.width = Math.floor(Math.min(w, h * r)) + 'px'
+  box.style.setProperty('--card-width', surface.style.width)
   surface.style.height = Math.floor(Math.min(w / r, h)) + 'px'
   bounds()
 }
+function flipLayout(step) {
+  const options = $$('[data-w=gLayout]', tray)
+  if (!options.length) return
+  const b = options[(read().layout + Number(step) + options.length) % options.length]
+  b.click()
+  b.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+const browsing = () => phase === 0 && paperTab === 2 && !document.body.classList.contains('gShow')
+swipePages(art, flipLayout, browsing)
+const printTools = (t) =>
+  '<div class="gOneBook" role="group" aria-label="' +
+  t.book +
+  '">' +
+  btn('gStamps', t.book, 'CalendarDays', 'gStampLink', '', 'aria-haspopup="dialog"') +
+  btn('gPoster', t.posterCalendar.print, 'Printer', 'gStampLink gPosterLink', '', 'aria-haspopup="dialog"') +
+  '</div>'
 function shelf() {
   const l = focusLayer(),
-    el = $('.gShelf')
+    el = $('.gShelf'),
+    t = words()
+  if (guiding() && !chosen(l)) {
+    const hint = phase === 0 ? (sampleFor(read()) ? t.examples : t.choose) : phase === 1 ? t.chooseOwn : t.learn
+    el.innerHTML = '<span>' + hint + '</span>' + printTools(t)
+    return
+  }
   if (drawing() && document.body.classList.contains('gExpand')) {
     el.innerHTML =
       tools.map(([id, n, ic]) => opt('gTool', n, ic, tool === id ? 'pale' : 'ghost', id)).join('') +
@@ -224,29 +315,33 @@ function shelf() {
         ? '用上下箭嘴調前後，眼仔控制顯示。'
         : tab === 1
           ? '選一張貼紙，再拖到喜歡的位置。'
-          : '直接拖動貼紙　·　點選卡上文字即可修改') +
-      '</span>'
+          : '直接拖動貼紙，點選文字即可修改。') +
+      '</span>' +
+      printTools(t)
 }
-function field(k, caption, ph, rows = 0) {
-  const v = read()[k],
-    attrs = `data-gfield="${k}" maxlength="${limits[k]}" placeholder="${esc(ph)}" autocomplete="off"`
-  return `<label class="gText"><span>${caption}</span>${rows ? `<textarea rows="${rows}" ${attrs}>${esc(v)}</textarea>` : `<input ${attrs} value="${esc(v)}">`}</label>`
+function field(k, caption, ph, rows = 0, value = read()[k]) {
+  return textField(k, caption, ph, value, rows)
 }
 function writing() {
   const s = read(),
-    i = codes.indexOf(s.code)
-  return `<button class="gPick" data-w="gTemplates"><span class="gPic"><img alt="" src="${texture[presets[i].theme]}"></span>
- <span><small>範本</small><b>${presets[i].label}${i === 0 ? ' · DD365 計劃' : ''}</b></span>
+    i = codes.indexOf(s.code),
+    t = words()
+  if (guiding()) return guidePage(phase, s, mini, field, () => paperPicker(s, texture, paperTab))
+  return `<div class="gEditTools">${btn('gGuide', t.begin, 'Sparkles', 'pale')}${btn('gToPaper', t.editPaper, 'Palette')}</div>
+ <button class="gPick" data-w="gTemplates"><span class="gPic"><img alt="" src="${s.coverImage?.photo || texture[s.theme]}"></span>
+ <span><small>範本</small><b>${sampleFor(s) ? presets[i].label + (i === 0 ? ' · DD365 計劃' : '') : t.myCard}</b></span>
  <em>換範本 ${icon('ChevronRight', 16)}</em></button>
  <div class="gFields">
  ${field('goal', '今年我想…', '例如，畫出我眼中的 12 個香港街景', 2)}
  ${field('step', '第一步', '何時開始？第一步做甚麼？', 2)}
  <div class="gRow">${field('name', '署名', '可使用筆名')}${field('year', '年份', '2027')}</div>
+ ${reviewDate(s)}
  <details class="gTag" ${precision ? 'open' : ''}><summary>${icon('Tag', 16)}<span>${esc(s.tag || '加個小標題')}</span>${icon('Pencil', 14)}</summary>
  ${field('tag', '卡上小標題', '年度目標設定')}</details>
  </div>
- <div class="gWalls"><h3>選一張畫紙</h3><div>${papers.map(([name], j) => tap('gPaper', j, name, '<img src="' + texture[j] + '" alt=""><span>' + name + '</span>', j === s.theme)).join('')}</div></div>
- <button type="button" data-w="gBook" class="gDiary">${icon('NotebookPen', 26)}<span>七日後，再打開<small>遇到困難怎麼辦？寫下你的計劃。</small></span>${icon('ChevronRight', 20)}</button>`
+ <button type="button" data-w="gStamps" class="gDiary gTrackLink">${icon('CalendarDays', 26)}<span>${t.book}<small>${t.frequency}</small></span>${icon('ChevronRight', 20)}</button>
+ <button type="button" data-w="gBook" class="gDiary">${icon('NotebookPen', 26)}<span>七日後，再打開<small>遇到困難怎麼辦？寫下你的計劃。</small></span>${icon('ChevronRight', 20)}</button>
+ ${paperPicker(s, texture, paperTab, true)}`
 }
 function stickers() {
   return `<div class="gIntro"><h2>我的貼紙簿</h2><small>${names.length} 款</small></div>
@@ -321,29 +416,46 @@ function layers() {
  ${opt('gLower', '向下移動' + name, 'ArrowDown', 'ghost', q.id, disabled(i === s.layers.length - 1))}</div>`
    })
    .join('')}
- <div class="gLayer gBase"><button type="button" data-w="gWrite"><i><img src="${texture[s.theme]}" alt=""></i>${papers[s.theme][0]}</button><span>底紙</span>${icon('LockKeyhole', 16)}</div></div>
+ <div class="gLayer gBase"><button type="button" data-w="gToPaper"><i><img src="${s.coverImage?.photo || texture[s.theme]}" alt=""></i>${s.coverImage ? words().custom : words().papers[s.theme]}</button><span>底紙</span>${icon('LockKeyhole', 16)}</div></div>
  ${l?.kind === 'ink' ? btn('gInkPick', '繼續在此層繪畫', 'Paintbrush', 'pale', l.id) : ''}
  ${l && l.locked && l.kind !== 'title' ? '<p class="wminor">位置已鎖定，按鎖頭即可解鎖。</p>' : ''}
  <p class="wminor">貼紙和手繪可移至文字後方，也可隱藏文字，自由設計卡片。</p>`
 }
 function render(keep = false) {
+  progressNotice()
+  if (phase === 2 && (sampleFor(read()) || !read().goal.trim())) phase = 1
   const top = keep ? tray.scrollTop : 0
+  const path = $('.gPath'),
+    foot = $('.gFoot')
+  $('.gMain').classList.toggle('gGuiding', guiding())
+  path.hidden = foot.hidden = !guiding()
+  $('.gTabs').hidden = guiding()
+  path.innerHTML = guiding() ? ribbon(phase, read()) : ''
+  foot.innerHTML = guiding() ? footer(phase, read()) : ''
   $$('.gTabs button').forEach((b, i) => b.setAttribute('aria-pressed', i === tab))
   tray.innerHTML = [writing, stickers, inkPad, layers][tab]()
   tray.scrollTop = top
   art.classList.toggle('gDraw', drawing())
+  const flip = $('.gFlip'),
+    t = words()
+  flip.hidden = !browsing()
+  flip.innerHTML = flip.hidden
+    ? ''
+    : btn('gFlip', t.layoutPrev, 'ChevronLeft', 'only', -1) + btn('gFlip', t.layoutNext, 'ChevronRight', 'only', 1)
   shelf()
   screen()
   scaleBoard()
+  queueMiniatures()
 }
 async function reload() {
   if (!ready) return
   const current = ++loading
-  if (read().layers.some((l) => l.photo)) await loadPhotos(read())
+  await loadPhotos(read())
   if (current === loading) render(true)
 }
 function pickTab(v, id = selected) {
   if (document.body.classList.contains('gExpand')) view()
+  phase = -1
   tab = +v
   if (drawing()) {
     const l = read().layers.find((k) => k.id === id)
@@ -372,19 +484,35 @@ function free(kind) {
   return true
 }
 function nextSpot() {
-  const places = [
-    [300, 0.28],
-    [810, 0.24],
-    [505, 0.355],
-    [180, 0.41],
-    [766, 0.38],
-    [520, 0.17],
-    [918, 0.62],
-    [544, 0.882],
-    [140, 0.56],
-    [260, 0.75],
-    [688, 0.725],
-  ]
+  const s = read()
+  const {
+    picture: [left, top, width, height],
+    free: anchors,
+  } = cardPlan(s)
+  const h = H(s)
+  const places = s.layout
+    ? (
+        anchors || [
+          [0.29, 0.34],
+          [0.7, 0.58],
+          [0.48, 0.46],
+          [0.64, 0.28],
+          [0.4, 0.69],
+        ]
+      ).map(([u, v]) => [clamp(left + width * u, 142, 938), clamp(top + height * v, 142, h - 142) / h])
+    : [
+        [300, 0.28],
+        [810, 0.24],
+        [505, 0.355],
+        [180, 0.41],
+        [766, 0.38],
+        [520, 0.17],
+        [918, 0.62],
+        [544, 0.882],
+        [140, 0.56],
+        [260, 0.75],
+        [688, 0.725],
+      ]
   const layer = read().layers
   const [x, y] =
     places.find(([x, y]) =>
@@ -548,19 +676,23 @@ function toggle(id, k) {
 }
 function editField(name) {
   if (document.body.classList.contains('gExpand')) view()
+  phase = -1
   if (!read().layers.find((l) => l.kind === 'title').show) toggle(1, 'show')
   tab = 0
   selected = 0
+  if (name === 'tag') precision = 1
   render()
   const el = $('[data-gfield="' + name + '"]')
   el?.focus({ preventScroll: true })
   el?.select()
+  el?.scrollIntoView({ block: 'nearest' })
 }
 function markPoint(l, p, s = read()) {
   return toLayer(l, p, H(s)).map((v) => round((v * 1080) / l.w, 2))
 }
 function pointerDown(e) {
   if (!ready || action || e.button !== 0 || !e.isPrimary || document.body.classList.contains('gShow')) return
+  if (guiding()) return
   const handle = e.target.closest('[data-handle]')?.dataset.handle
   if (e.target !== art && !handle) return
   e.preventDefault()
@@ -612,9 +744,7 @@ function pointerDown(e) {
 function drawPending() {
   const { s, l, stroke } = action
   const ink = { ...l, strokes: [...l.strokes, stroke] }
-  action.preview = s.layers.some((a) => a.id === l.id)
-    ? target(l.id, ink, s)
-    : { ...s, layers: [...s.layers, ink] }
+  action.preview = s.layers.some((a) => a.id === l.id) ? target(l.id, ink, s) : { ...s, layers: [...s.layers, ink] }
   drawPendingFrame()
 }
 let drawTicket = 0
@@ -674,13 +804,14 @@ function endPointer(e, cancel = false) {
   if (!moved && type === 'spin') change(0, 0, 1, 15)
   if (!moved && type === 'size') change(0, 0, 1.14)
   if (!moved && type === 'blank' && tab === 0) {
-    const t = p[1] / H(read())
-    if (t > 0.48) editField(t > 0.85 ? 'name' : t > 0.73 ? 'step' : 'goal')
+    const field = fieldAt(read(), p)
+    if (field) editField(field)
   }
   if (tab === 3 || drawing()) render(true)
   else {
     shelf()
     screen()
+    queueMiniatures()
   }
 }
 surface.addEventListener('pointerdown', pointerDown)
@@ -697,12 +828,43 @@ for (const b of $$('[data-handle]'))
     if (e.detail === 0 && e.isTrusted)
       change(0, 0, b.dataset.handle === 'size' ? 1.14 : 1, b.dataset.handle === 'spin' ? 15 : 0)
   }
+tray.addEventListener('change', (e)=>{
+  if(!e.target.matches('[data-review-date]'))return
+  const date=e.target.value
+  if(!dayOK(date)||e.target.validity.badInput){e.target.value=read().reviewDate;return}
+  if(date!==read().reviewDate){
+    project.commit({...read(),reviewDate:date},'reviewDate')
+    schedule()
+  }
+})
 tray.addEventListener('input', (e) => {
   const inp = e.target,
     k = inp.dataset.gfield
   if (k) {
-    let value = inp.value
-    project.commit({ ...read(), [k]: value }, 'field-' + k)
+    const value = inp.value,
+      t = words()
+    let state = k === 'goal' && guiding() ? personalise(read(), cardLanguage()) : read()
+    if (k === 'goal' && guiding() && value.trim()) {
+      const preset = t.choices.find((c) => c.goal === state.goal)
+      if (!state.step || preset?.steps.includes(state.step)) state = { ...state, step: t.starters[0] }
+    }
+    project.commit({ ...state, [k]: value }, 'field-' + k)
+    if (guiding()) {
+      $('.gFoot').innerHTML = footer(phase, read())
+      $('.gPath').innerHTML = ribbon(phase, read())
+      const choice = matchChoice(read().goal, cardLanguage())
+      const actions = t.choices[choice]?.steps || t.starters
+      for (const b of $$('.gTopics button,.gActions button', tray)) {
+        const i = Number(b.dataset.v),
+          topic = b.dataset.w === 'gTopic'
+        const picked = topic ? choice === i : actions[i] === read().step
+        b.setAttribute('aria-pressed', String(picked))
+        if (topic) {
+          b.querySelector('.gChecked')?.remove()
+          if (picked) b.insertAdjacentHTML('beforeend', '<i class="gChecked">' + icon('Check', 15) + '</i>')
+        } else b.querySelector('i').innerHTML = picked ? icon('Check', 18) : String.fromCharCode(65 + i)
+      }
+    }
     if (k === 'tag') $('.gTag summary span').textContent = value || '加個小標題'
     schedule()
   } else if (inp.dataset.gsize) {
@@ -720,7 +882,7 @@ tray.addEventListener(
 function format() {
   const d = panel(
     '卡片比例',
-    `<div class="gSizes">${ratios.map(([n, r, h], i) => tap('gSetFormat', i, n, `<i style="aspect-ratio:1080/${h}"></i><b>${n}</b><span>${r}</span>`, read().ratio === i)).join('')}</div><p class="wminor">更改比例後仍可調整位置。如要保留原版，請先下載工作檔。</p>`,
+    `<div class="gSizes">${ratios.map(([n, r, h], i) => tap('gSetFormat', i, n, `<i style="aspect-ratio:1080/${h}"></i><b>${n}</b><span>${r}</span>`, read().ratio === i)).join('')}</div><p class="wminor">更改比例後仍可調整位置。如要保留原版，請先儲存進度。</p>`,
     'gFormatDialog',
   )
   on(
@@ -734,14 +896,25 @@ function format() {
   )
 }
 function save() {
-  if (writeProject(read(), '年度目標設定')) {
-    project.saved()
-    tell('工作檔包含圖層和七日記錄，請妥善保管。')
-  }
+  const s = read()
+  const work = posterChoices.ink ? { ...s, stamps: { ...s.stamps, book: posterChoices } } : s
+  if (!writeProject(work, '年度目標設定') || read() !== s) return
+  if (!project.dirty()) return tell(words().saved)
+  pendingDownload = s
+  progressNotice()
+}
+function confirmDownload() {
+  if (!pendingDownload || pendingDownload !== read()) return
+  project.saved()
+  tell(words().confirmedDownload)
 }
 async function startCard(s) {
   if (!(await project.mayLeave())) return false
   if (document.body.classList.contains('gExpand')) view()
+  phase = -1
+  paperTab = 0
+  posterChoices = { ...s.stamps.book }
+  photoTicket++
   clearArt()
   selected = 0
   tab = 0
@@ -753,13 +926,28 @@ async function startCard(s) {
   } catch {}
   return true
 }
+function loadCard(d, after) {
+  return readProject(
+    async (v, check) => {
+      const s = parseScene(v, check)
+      await checkPhotos(s.layers.map((l) => l.photo).concat(s.week.photo, s.coverImage?.photo))
+      return s
+    },
+    async (s) => {
+      if ((d && !d.open) || !(await startCard(s))) return
+      d?.close()
+      after?.()
+    },
+  )
+}
 function files() {
+  const t = words()
   const d = panel(
-    '我的工作檔',
+    '我的作品檔',
     `<div class="gOps">
- ${btn('gSave', '下載工作檔', 'Save', 'fill') + btn('gOpen', '開啟工作檔', 'FolderOpen') + btn('gStart', '新增空白卡', 'FilePlus2') + btn('gReset', '清除我的作品', 'Trash2', 'ghost')}</div>
- <p class="wminor">想七日後再畫？下載 JSON 工作檔，下次在這裏開啟。關閉分頁時不會自動儲存。</p>
- <p class="wminor">工作檔包括隱藏圖層、相片、錄音和私人記錄。分享成品請用「下載及分享」。</p>`,
+ ${btn('gSave', '儲存進度', 'Save', 'fill') + btn('gOpen', '開啟作品檔', 'FolderOpen') + btn('gStart', '新增空白卡', 'FilePlus2') + btn('gReset', '清除我的作品', 'Trash2', 'ghost')}</div>
+ <p class="wminor">${esc(t.fileTip)}</p>
+ <p class="wminor">作品檔包括隱藏圖層、相片、錄音和私人記錄。分享成品請用「下載及分享」。</p>`,
     'gFile',
   )
   on(
@@ -768,17 +956,7 @@ function files() {
         d.close()
         save()
       },
-      gOpen: () =>
-        readProject(
-          async (v, check) => {
-            const s = parseScene(v, check)
-            await checkPhotos(s.layers.map((l) => l.photo).concat(s.week.photo))
-            return s
-          },
-          async (s) => {
-            if (await startCard(s)) d.close()
-          },
-        ),
+      gOpen: () => loadCard(d),
       gStart: async () => {
         if (await startCard(scene(4))) d.close()
       },
@@ -786,7 +964,7 @@ function files() {
         if (
           await confirmBox(
             '清除本頁所有作品？',
-            '文字、貼紙、手繪、相片和七日記錄會一併清除。已下載的檔案仍會保留。',
+            '文字、貼紙、手繪、相片、印章和七日記錄會一併清除。已下載的檔案仍會保留。',
             '清除',
           )
         ) {
@@ -811,11 +989,40 @@ function view() {
   shelf()
   scaleBoard()
 }
-function sharing() {
+async function sharing() {
   const s = read()
-  shareCard(s, (i) =>
-    i === s.ratio ? s : { ...s, ratio: i, layers: s.layers.map((q) => fitInside(movable(q), ratios[i][2])) },
+  if (!ready) await painterReady
+  if (!photoReady(s)) await loadPhotos(s)
+  if (!photoReady(s) || s !== read()) return
+  shareCard(
+    s,
+    (i) => (i === s.ratio ? s : { ...s, ratio: i, layers: s.layers.map((q) => fitInside(movable(q), ratios[i][2])) }),
+    words(),
+    (card, t, surface) => studioForCard(card, t, surface, false),
   )
+}
+function studioForCard(card, t, source, stamping) {
+  posterStudio(card, t, source, posterChoices, {
+    stamping,
+    project,
+    save,
+    choose: () => goPhase(1),
+    resume: (d) =>
+      loadCard(d, () => {
+        $('.gShareDialog[open]')?.close()
+        openBook()
+      }),
+  })
+}
+async function openPoster(stamping = false) {
+  const s = read()
+  if (!ready) await painterReady
+  if (!photoReady(s)) await loadPhotos(s)
+  if (s === read() && photoReady(s) && !$('.gPoster[open]')) {
+    // Finish any pending input frame before the child opens the print view.
+    screen(s)
+    studioForCard(s, words(), art, stamping)
+  }
 }
 function newInk() {
   const l = read().layers.find((q) => q.kind === 'ink' && chosen(q) && !q.strokes.length)
@@ -825,20 +1032,111 @@ function newInk() {
   appendLayer(freshInk())
 }
 const chooseTemplate = () => templateBook(read(), (i) => startCard(scene(i)))
+function goPhase(v) {
+  if (document.body.classList.contains('gExpand')) view()
+  phase = +v
+  tab = selected = 0
+  render()
+  $('.gLead h2', tray)?.focus({ preventScroll: true })
+}
+function changed(control, next) {
+  const target = control?.dataset
+  if (next) project.commit(next)
+  render(true)
+  if (target) {
+    const selector = '[data-w="' + target.w + '"]' + (target.v !== undefined ? '[data-v="' + target.v + '"]' : '')
+    const button = $(selector, tray)
+    button?.focus({ preventScroll: true })
+    if (button && control.matches('.gAddPaper')) button.scrollIntoView({ block: 'nearest' })
+  }
+}
+function addCover() {
+  const t = words()
+  filePicker('image/png,image/jpeg,image/webp', async (file) => {
+    const ticket = ++photoTicket
+    try {
+      tell(t.loading)
+      const { image, coverImage } = await coverPhoto(file, t)
+      if (ticket !== photoTicket) return
+      keepCover(coverImage.photo, image)
+      project.commit({ ...read(), coverImage })
+      paperTab = 0
+      await reload()
+      $('.gMyPhoto')?.scrollIntoView({ block: 'nearest' })
+      tell(t.added)
+    } catch (error) {
+      if (ticket === photoTicket) tell([t.tooBig, t.wrong].includes(error.message) ? error.message : t.failed)
+    }
+  })
+}
+const openBook = () => openPoster(true)
 on({
   gUndo: () => project.go(),
   gRedo: () => project.go(true),
   gTab: (v) => pickTab(+v),
   gFile: files,
+  gResume: () => loadCard(),
+  gSaveNow: save,
+  gConfirmDownload: confirmDownload,
   gFormat: format,
   gView: view,
   gShare: sharing,
   gTemplates: chooseTemplate,
-  gPaper: (v) => {
-    project.commit({ ...read(), theme: +v })
-    render(true)
+  gPhase: goPhase,
+  gGuide: () => goPhase(0),
+  gDirect: () => pickTab(0, 0),
+  gNext: () => {
+    if (phase < 2) return goPhase(phase + 1)
+    pickTab(0, 0)
+    tell(words().continueArt)
+    $('[data-w=gTab]')?.focus({ preventScroll: true })
   },
-  gBook: () => weekBook(project, save),
+  gTopic: (v, b) => changed(b, chooseGoal(read(), +v, cardLanguage())),
+  gFirst: (v, b) => {
+    const t = words(),
+      choice = matchChoice(read().goal, cardLanguage())
+    const step = (t.choices[choice]?.steps || t.starters)[+v]
+    changed(b, step === read().step ? null : { ...read(), step })
+  },
+  gToPaper: () => {
+    pickTab(0, 0)
+    const target = $('.gChooser', tray)
+    target.scrollIntoView({ block: 'start' })
+    $('button', target).focus({ preventScroll: true })
+  },
+  gWallMode: (v, b) => {
+    paperTab = +v
+    changed(b)
+  },
+  gFlip: flipLayout,
+  gLayout: (v, b) => {
+    const s = read()
+    if (s.layout === +v) return
+    project.commit(withLayout(s, +v))
+    for (const card of $$('[data-w=gLayout]', tray)) card.setAttribute('aria-pressed', String(card === b))
+    screen()
+  },
+  gPaper: (v, b) => {
+    photoTicket++
+    const s = read()
+    changed(b, s.theme !== +v || s.coverImage ? { ...s, theme: +v, coverImage: null } : null)
+    if (s.coverImage) loadPhotos(read())
+  },
+  gPaperStyle: (v, b) => changed(b, +v === read().paperStyle ? null : { ...read(), paperStyle: +v }),
+  gPaperTint: (v, b) => changed(b, +v === read().paperTint ? null : { ...read(), paperTint: +v }),
+  gUpload: addCover,
+  gNoCover: () => {
+    photoTicket++
+    project.commit({ ...read(), coverImage: null })
+    return reload()
+  },
+  gAdjust: () => {
+    const img = coverOf(read())
+    if (img) adjustCover(read(), img, words(), (coverImage) => changed(null, { ...read(), coverImage }))
+  },
+  gStamps: openBook,
+  gPoster: () => openPoster(),
+  gBook: () => weekBook(project, save, words()),
   gCollection: (v) => {
     collection = +v
     render()
@@ -909,6 +1207,13 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (e.target.matches('input,textarea,select')) return
+  if (browsing() && !meta && !e.altKey && !e.shiftKey && (k === 'arrowleft' || k === 'arrowright')) {
+    e.preventDefault()
+    flipLayout(k === 'arrowleft' ? -1 : 1)
+    if (e.target.matches('[data-w=gLayout]'))
+      $('[data-w=gLayout][aria-pressed=true]', tray)?.focus({ preventScroll: true })
+    return
+  }
   if (meta && k === 'z') {
     e.preventDefault()
     project.go(e.shiftKey)
@@ -939,12 +1244,30 @@ document.addEventListener('keydown', (e) => {
   }
 })
 export function extend() {
+  let lang = cardLanguage()
+  const languageChange = new MutationObserver(() => {
+    if (lang !== cardLanguage() && ready) {
+      lang = cardLanguage()
+      render(true)
+    }
+  })
+  languageChange.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['lang'] })
   followCode(
     codes,
     () => read().code,
     (i) => startCard(scene(i)),
   )
-  resize = new ResizeObserver(scaleBoard)
+  // WebKit can deliver an intermediate desktop width while changing to the
+  // stacked layout. Resize the card after the grid has settled, not while
+  // its parent is still delivering size notifications.
+  let resizeFrame = 0
+  resize = new ResizeObserver(() => {
+    if (resizeFrame) return
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0
+      scaleBoard()
+    })
+  })
   resize.observe($('#gFrame'))
   painterReady.then(() => {
     for (let i = 0; i < papers.length; i++) texture.push(wallpaper(i))
@@ -952,6 +1275,8 @@ export function extend() {
     sync()
     render()
     document.body.dataset.ready = 'yes'
+    if (studio === 'stamps') openBook()
+    if (studio === 'poster') openPoster()
   })
   return {
     getCode: () => read().code,

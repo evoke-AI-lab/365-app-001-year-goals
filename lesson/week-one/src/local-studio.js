@@ -108,7 +108,7 @@ export function readProject(validate, apply) {
       if (d.dd365 !== id || d.version !== 3) throw Error('格式有誤')
       v = await validate(d.value, mediaCheck)
     } catch {
-      tell('未能讀取，請選擇《' + page(id).name + '》下載的工作檔。')
+      tell('未能讀取，請選擇《' + page(id).name + '》下載的作品檔。')
       return
     }
     await apply(v)
@@ -153,7 +153,19 @@ export function timeline(initial, changed) {
     stamp = '',
     last = 0,
     checkpoint = () => value
-  const emit = (cause) => changed?.(value, cause)
+  const dirty = () => value !== saved
+  // The browser owns the leave dialog and may suppress it. Only request it
+  // for outstanding edits, including an undo/redo away from the saved state.
+  function warnOnLeave(e) {
+    if (!dirty()) return
+    e.preventDefault()
+    e.returnValue = true
+  }
+  function emit(cause) {
+    if (dirty()) window.addEventListener('beforeunload', warnOnLeave)
+    else window.removeEventListener('beforeunload', warnOnLeave)
+    changed?.(value, cause)
+  }
   function commit(v, key = '') {
     if (v === value) return
     const now = performance.now()
@@ -179,13 +191,6 @@ export function timeline(initial, changed) {
     redo = []
     emit('reset')
   }
-  const dirty = () => value !== saved
-  window.addEventListener('beforeunload', (e) => {
-    if (dirty()) {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-  })
   return {
     read: checkpoint,
     commit,
@@ -201,7 +206,7 @@ export function timeline(initial, changed) {
     forward: () => redo.length > 0,
     mayLeave: () =>
       !dirty() ||
-      confirmBox('換走手上作品？', '未儲存的修改將會遺失。如要繼續編輯，可先取消，再下載工作檔。', '繼續'),
+      confirmBox('換走手上作品？', '未儲存的修改將會遺失。如要繼續編輯，可先取消，再儲存進度。', '繼續'),
   }
 }
 export function mapPoint(e, c) {

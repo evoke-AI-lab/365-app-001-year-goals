@@ -1,3 +1,5 @@
+import { goalCardTexts } from './goal-words.js'
+import { calendar, parseCalendar } from './stamp-year.js'
 // One physical canvas. Placement uses the 1080-wide printed card as its coordinate system.
 export const papers = [
   ['維港夜空', '#142e57', '#ba4a26', '#fffaf0'],
@@ -5,6 +7,23 @@ export const papers = [
   ['迎風山徑', '#114356', '#007264', '#f3fbf3'],
   ['窗邊書桌', '#582d40', '#a03547', '#fff4ec'],
   ['空白畫紙', '#132c47', '#ac3820', '#fffdf8'],
+  ['熊貓書房', '#124535', '#8d480a', '#fffbe9'],
+  ['星際火箭', '#29275d', '#a23a18', '#f3f4ff'],
+  ['鯨魚漫游', '#0a3f59', '#046665', '#effcfb'],
+  ['新春醒獅', '#541c2e', '#ae291d', '#fff3dc'],
+  ['晨光跑道', '#193c56', '#ae3723', '#fff7ec'],
+  ['森林樂手', '#392452', '#8e3860', '#faf2ff'],
+]
+export const paperStyles = goalCardTexts['zh-HK'].styles
+export const layouts = goalCardTexts['zh-HK'].layouts
+// Paper, text and accent are picked as a set so any picture can be combined with a legible body.
+export const paperTints = [
+  null,
+  ['#fff5cc', '#3b3622', '#8b3f13'],
+  ['#e8f5ff', '#10375b', '#225e88'],
+  ['#e5f9ec', '#104637', '#086556'],
+  ['#ffe9e4', '#5f2530', '#9b3341'],
+  ['#f1ebff', '#302456', '#7f387c'],
 ]
 export const ratios = [
   ['貼文', '4:5', 1350],
@@ -127,6 +146,12 @@ export function scene(i = 0) {
     year,
     tag,
     theme,
+    layout: 0,
+    paperStyle: 0,
+    paperTint: 0,
+    coverImage: null,
+    reviewDate: '',
+    stamps: calendar(),
     ratio: 0,
     layers: [
       { id: 1, kind: 'title', locked: true, show: true },
@@ -156,7 +181,7 @@ export function scene(i = 0) {
   }
 }
 export const safety = (q) => {
-  if (!q) throw Error('工作檔內容不合格式。')
+  if (!q) throw Error('作品檔內容不合格式。')
 }
 export const clean = (v, n) => {
   safety(typeof v === 'string' && v.length <= n)
@@ -203,6 +228,21 @@ export function parseScene(s, media) {
     ;(privateKey ? out.week : out)[k] = clean((privateKey ? t : s)[k], l)
   }
   out.theme = num(s.theme, 0, papers.length - 1, true)
+  out.stamps = parseCalendar(s.stamps)
+  // Public card date is optional. Never infer it from private journal entries.
+  if(s.reviewDate!==undefined){
+    safety(dayOK(s.reviewDate))
+    out.reviewDate=s.reviewDate
+  }
+  // Old v3 files pre-date paper customisation. Only a missing field gets a default.
+  if (s.layout !== undefined) out.layout = num(s.layout, 0, layouts.length - 1, true)
+  if (s.paperStyle !== undefined) out.paperStyle = num(s.paperStyle, 0, paperStyles.length - 1, true)
+  if (s.paperTint !== undefined) out.paperTint = num(s.paperTint, 0, paperTints.length - 1, true)
+  if (s.coverImage !== undefined && s.coverImage !== null) {
+    const { photo, fit, x, y, zoom } = s.coverImage
+    safety(typeof photo === 'string' && photo.length > 0 && (fit === 'fill' || fit === 'fit'))
+    out.coverImage = { photo: media(photo, 'photo'), fit, x: num(x, 0, 1), y: num(y, 0, 1), zoom: num(zoom, 1, 3) }
+  }
   out.ratio = num(s.ratio, 0, ratios.length - 1, true)
   const ids = new Set()
   out.layers = s.layers.map((o) => {

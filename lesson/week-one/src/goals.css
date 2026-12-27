@@ -285,6 +285,130 @@
   font-weight: 720;
   line-height: 1.4;
 }
+.gText .gFieldTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 7px;
+}
+.gFieldCount {
+  font-size: 13px;
+  font-weight: 600;
+  color: #546779;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gFieldSpoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.gFieldHelp {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.gFieldHelp:empty {
+  display: none;
+}
+.gText[data-full='true'] .gFieldCount,
+.gFieldHelp:not(:empty) {
+  color: #904309;
+  font-weight: 700;
+}
+.goals .gText textarea[data-gfield='goal'] {
+  field-sizing: content;
+  min-height: 72px;
+  max-height: 9em;
+}
+.gWorkNotice,
+.gExportSave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px clamp(10px, 1.5vw, 24px);
+  line-height: 1.45;
+  font-size: 13px;
+  color: #734108;
+  background: #fff6df;
+}
+.gWorkNotice {
+  flex: none;
+  border-top: 1px solid #efdfb6;
+}
+.gWorkNotice b {
+  display: block;
+}
+.gExportSave {
+  border-radius: 12px;
+  padding: 6px 10px;
+  margin: 12px 0;
+}
+.gWorkNotice[hidden],
+body:not(.gUnsaved) .gExportSave,
+.gDownloadCheck,
+.gPendingDownload :is(.gWorkNotice, .gExportSave) > span:first-child,
+.gPendingDownload .gpSaveNote {
+  display: none;
+}
+.gPendingDownload :is(.gWorkNotice, .gExportSave) .gDownloadCheck {
+  display: contents;
+}
+.gPendingDownload :is(.gWorkNotice, .gExportSave) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 8px;
+}
+.gPendingDownload :is(.gWorkNotice, .gExportSave) .gDownloadCheck > span {
+  grid-column: 1 / -1;
+}
+.gPendingDownload :is(.gWeek, .gpFooter) > .gDownloadCheck {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #734108;
+  background: #fff6df;
+  padding: 6px 10px;
+}
+.gPendingDownload .gpFooter > .gDownloadCheck {
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+:is(.gWeek, .gpFooter) > .gDownloadCheck > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.w1 :is(.gWorkNotice, .gExportSave, .gDownloadCheck) .wbutton {
+  white-space: nowrap;
+  color: #07594f;
+  background: #fffefa;
+  border: 1px solid #b9cfc6;
+  padding: 8px 10px;
+  font-size: 14px;
+  gap: 5px;
+  min-height: 42px;
+  flex: none;
+}
+@media (max-width: 520px), (max-height: 600px) {
+  .gWorkNotice {
+    padding: 3px 9px;
+  }
+  .gWorkNotice b {
+    display: inline;
+    margin-right: 2px;
+  }
+  .w1 :is(.gWorkNotice, .gExportSave, .gDownloadCheck) .wbutton {
+    min-height: 40px;
+    padding: 6px;
+    font-size: 13px;
+  }
+}
 .gRow {
   grid-template-columns: minmax(0, 1.54fr) minmax(0, 1fr);
   gap: 14px;
@@ -1389,3 +1513,2553 @@
     grid-template-rows: var(--gTop) minmax(0, 1fr) 13px;
   }
 }
+
+/* One persistent canvas, with a three-step path for first-time creators. */
+.gMain.gGuiding .gSurface canvas {
+  cursor: default;
+  touch-action: manipulation;
+}
+.gPath,
+.gFoot {
+  flex: none;
+}
+.gJourney,
+.gEditTools,
+.gPaperMode,
+.gLead,
+.gFoot,
+.gMyPhoto,
+.gMyAim,
+.gCropTools,
+.gCropTools > div,
+.gZoom {
+  display: flex;
+  align-items: center;
+}
+.gJourney {
+  border-bottom: 1px solid var(--w-stroke);
+  padding: 12px clamp(12px, 1.4vw, 24px);
+  justify-content: space-between;
+  gap: 4px;
+}
+.gJourney button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  color: #475f71;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 14px;
+  line-height: 1.2;
+}
+.gJourney i,
+.gActions i,
+.gChecked {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-style: normal;
+}
+.gJourney i {
+  background: #eff0ed;
+  font-size: 14px;
+  height: 27px;
+  width: 27px;
+  flex: none;
+}
+.gJourney [aria-current] {
+  color: #065a50;
+  background: #e3f4eb;
+}
+.gJourney [aria-current] i {
+  background: var(--w-teal);
+  color: white;
+}
+.gJourney .wicon {
+  color: var(--w-teal);
+}
+.gJourney button:disabled {
+  color: #677887;
+  cursor: default;
+}
+.gFoot {
+  gap: 8px;
+  border-top: 1px solid #e5e8e2;
+  padding: 12px clamp(14px, 1.5vw, 23px) max(12px, env(safe-area-inset-bottom));
+  background: #fffefa;
+}
+.w1 .gFoot .wbutton {
+  min-height: 48px;
+  font-size: 16px;
+}
+.w1 .gFoot .fill {
+  flex: 1;
+}
+.w1 .gFoot .ghost {
+  color: #355368;
+}
+.w1 .gFoot .fill:disabled {
+  color: #4a615c;
+  background: #e4eeea;
+  opacity: 1;
+  border-color: #dfe9e6;
+}
+.gExpand .gGuiding .gRight {
+  display: none;
+}
+.w1 .gShelf:has(.gStampLink) {
+  gap: 12px;
+  padding-inline: 12px;
+}
+.w1 .gShelf .gStampLink {
+  color: #07594f;
+  font-weight: 720;
+  background: #fffcf5;
+  border-color: #c2ccc5;
+  border-radius: 26px;
+  box-shadow: 0 2px 4px #48301f0f;
+  white-space: nowrap;
+  flex: none;
+  padding: 7px 14px;
+}
+.w1 .gShelf .gStampLink:hover {
+  background: #e2f5ea;
+}
+.gLead {
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 14px;
+  min-height: 32px;
+}
+.gLead h2,
+.gChooser h2 {
+  font-size: clamp(21px, 1.65vw, 26px);
+  font-weight: 780;
+  line-height: 1.32;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.gLead h2:focus {
+  outline: none;
+}
+.gLead .wbutton.ghost {
+  padding: 5px;
+  color: var(--w-teal);
+  min-height: 38px;
+  font-size: 14px;
+}
+.gChooser h2 {
+  margin: 22px 0 12px;
+}
+.gPaperMode {
+  gap: 3px;
+  background: #efefea;
+  padding: 4px;
+  border-radius: 15px;
+  margin-bottom: 13px;
+}
+.gPaperMode button {
+  min-height: 39px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  padding-inline: 2px;
+  white-space: nowrap;
+  color: #42596b;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.gPaperMode [aria-pressed='true'] {
+  color: var(--w-teal);
+  background: white;
+  border-color: #e6e3dd;
+  box-shadow: 0 2px 4px #233e4112;
+}
+.gPictures,
+.gLayouts,
+.gStocks,
+.gTints,
+.gTopics,
+.gActions {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:is(.gPictures, .gLayouts, .gStocks, .gTopics, .gActions, .gTints) button {
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  overflow: hidden;
+  background: white;
+  border: 1px solid #d9deda;
+  box-shadow: 0 1px 2px #1733490a;
+  line-height: 1.3;
+  color: #29455a;
+  font-size: 14px;
+  font-weight: 660;
+  padding: 0;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+:is(.gPictures, .gLayouts, .gStocks, .gTopics, .gActions, .gTints) button[aria-pressed='true'] {
+  background: #e2f5ea;
+  color: #085851;
+  border-color: var(--w-teal);
+  box-shadow: 0 0 0 1.5px var(--w-teal);
+}
+:is(.gPictures, .gStocks) img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.85;
+  object-fit: cover;
+  background: #fff9eb;
+  min-height: 38px;
+}
+:is(.gPictures, .gStocks) button > span {
+  display: block;
+  padding: 6px 2px;
+  line-height: 1.35;
+}
+.gChooser {
+  container-type: inline-size;
+}
+.gLayouts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px 9px;
+}
+.gLayouts button {
+  justify-content: start;
+  padding: 6px 6px 0;
+  background: #f4f3ed;
+  border-radius: 12px;
+  gap: 6px;
+}
+.gLayouts button canvas {
+  display: block;
+  width: min(100%, calc(167px * var(--card-ratio)));
+  aspect-ratio: var(--card-ratio);
+  box-shadow: 0 1px 3px #122b3926;
+  background: var(--paperSnow);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.gLayouts button > span {
+  line-height: 1.35;
+  padding-bottom: 7px;
+}
+.gLayouts [aria-pressed='false'] .gChecked {
+  display: none;
+}
+.gLayouts .gChecked {
+  width: 21px;
+  height: 21px;
+  top: 3px;
+  right: 3px;
+}
+.gReframe {
+  display: flex;
+  margin-top: 14px;
+}
+.gReframe .wbutton {
+  flex: 1;
+}
+@container (max-width: 403px) {
+  .gPaperMode button {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .gLayouts {
+    gap: 8px 6px;
+  }
+  .gLayouts button {
+    padding: 4px 4px 0;
+    font-size: 13px;
+    gap: 5px;
+    border-radius: 9px;
+  }
+  .gLayouts button > span {
+    padding-bottom: 5px;
+  }
+}
+@container (max-width: 338px) {
+  .gPaperMode button .wicon {
+    display: none;
+  }
+  .gPaperMode button,
+  .gLayouts button {
+    font-size: 12px;
+  }
+  .gLayouts .gChecked {
+    width: 17px;
+    height: 17px;
+  }
+}
+/* Leave room for the second row of layout names above the fixed next button.
+   The smallest phones can scroll the tray without scrolling the card away. */
+@media (max-width: 900px) and (orientation: portrait),
+  (max-width: 760px) and (min-height: 530px),
+  (max-height: 565px) and (orientation: landscape) {
+  .gGuiding .gTray {
+    container-type: size;
+  }
+  .gGuiding .gLayouts button canvas {
+    width: min(100%, calc(clamp(64px, 50cqh - 86px, 158px) * var(--card-ratio)));
+  }
+}
+.gPictures .gAddPaper[aria-pressed='false'] {
+  background: #eef8f4;
+  color: #075c54;
+  border: 1.6px dashed #539b8e;
+  gap: 5px;
+}
+.gAddPaper > i:not(.gChecked) {
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.gPictures .gAddPaper[aria-pressed='false'] > span {
+  padding: 0 1px;
+}
+.gChecked {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 23px;
+  height: 23px;
+  flex: none;
+  color: white;
+  background: #007367;
+  box-shadow:
+    0 0 0 2px white,
+    0 1px 6px #23373050;
+}
+.gChecked .wicon {
+  stroke-width: 3;
+}
+.gSmallPrint {
+  margin: 13px 0 0;
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+  color: #526979;
+  line-height: 1.52;
+}
+.gSmallPrint svg {
+  margin-top: 2px;
+}
+.gMyPhoto {
+  margin: 0 0 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.gMyPhoto .wbutton {
+  gap: 5px;
+  font-size: 14px;
+  padding-inline: 9px;
+}
+.gMyPhoto .wbutton:last-child {
+  color: #99334b;
+}
+.gStylePanel h3,
+.sbOptions h3,
+.sbTools h3 {
+  margin: 16px 0 10px;
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--w-ink);
+  line-height: 1.4;
+}
+.gStocks img {
+  aspect-ratio: 1.53;
+  object-position: top;
+}
+.gTints {
+  gap: 8px;
+}
+.gTints button {
+  padding: 9px 2px 7px;
+  gap: 5px;
+}
+.gTints i {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  border: 1px solid #142f4829;
+}
+.gEditTools {
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.gEditTools .wbutton {
+  flex: 1;
+  gap: 6px;
+  padding: 8px;
+}
+.w1 .gDiary.gTrackLink {
+  background: #e6f5eb;
+  border: 1px solid #bfddce;
+  color: #08594e;
+  margin-bottom: 10px;
+}
+.gGuiding .gText {
+  margin-top: 14px;
+}
+.gTopics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.gTopics button {
+  display: grid;
+  grid-template-columns: 47px 1fr;
+  align-content: start;
+  text-align: left;
+  padding: 11px;
+  gap: 6px 8px;
+  min-height: 108px;
+}
+.gTopics img {
+  width: 47px;
+  height: 47px;
+  display: block;
+  object-fit: contain;
+}
+.gTopics button .gChecked {
+  width: 19px;
+  height: 19px;
+}
+.gTopics button strong {
+  font-size: 18px;
+  line-height: 1.35;
+  color: var(--w-ink);
+}
+.gTopics button span {
+  grid-column: 1/-1;
+  font-weight: 560;
+  line-height: 1.45;
+}
+.gMyAim {
+  gap: 11px;
+  border-radius: 14px;
+  background: #fff3d4;
+  color: #684119;
+  padding: 14px 16px;
+  line-height: 1.46;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.gActions {
+  grid-template-columns: 1fr;
+}
+.gActions button {
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  padding: 12px;
+  line-height: 1.5;
+  min-height: 58px;
+  justify-content: flex-start;
+  font-size: 16px;
+}
+.gActions i {
+  height: 31px;
+  width: 31px;
+  flex: none;
+  background: #f2f2ef;
+}
+.gActions [aria-pressed='true'] i {
+  color: white;
+  background: #006d61;
+}
+.gCrop .gCropView {
+  display: block;
+  width: min(100%, calc(46dvh * var(--crop-aspect)));
+  height: auto;
+  max-height: 46dvh;
+  object-fit: contain;
+  margin: 0 auto;
+  background: #f4f3ee;
+  border-radius: 12px;
+}
+.gCanDrag {
+  touch-action: none;
+  cursor: grab;
+}
+.gCanDrag:active {
+  cursor: grabbing;
+}
+.gCropTools {
+  justify-content: space-between;
+  margin-top: 15px;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.gCropTools > div {
+  gap: 6px;
+}
+.gCropTools [aria-pressed='true'] {
+  background: var(--w-teal);
+  color: white;
+  border-color: var(--w-teal);
+}
+.gZoom {
+  gap: 11px;
+  margin-top: 7px;
+}
+.gZoom input {
+  min-width: 0;
+  flex: 1;
+  height: 38px;
+  accent-color: var(--w-teal);
+}
+.gZoom output {
+  min-width: 54px;
+  text-align: right;
+}
+@media (hover: hover) {
+  :is(.gPictures, .gLayouts, .gStocks, .gTopics, .gActions, .gTints, .gJourney, .gPaperMode)
+    button:not([aria-pressed='true']):not(:disabled):hover {
+    background: #eff9f2;
+    box-shadow: 0 0 0 1px #6ba69b;
+  }
+}
+
+.w1 dialog.gStampOutput {
+  width: min(944px, calc(100vw - 32px));
+  background: #fffefa;
+  max-height: calc(100dvh - 32px);
+}
+.gStampOutput :is(.whead, .wfoot) {
+  background: white;
+  padding: 12px 22px;
+}
+.gStampOutput .wbody {
+  padding: 17px 23px 20px;
+}
+.gStampOutput .wfoot .wbutton {
+  min-height: 46px;
+  min-width: 136px;
+}
+.sbOut {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(218px, 0.54fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.sbTotal > div,
+.sbPage,
+.sbChoices,
+.sbPrivacy,
+.sbPictures {
+  display: flex;
+  align-items: center;
+}
+.sbOptions,
+.sbPreview {
+  min-width: 0;
+}
+.sbOptions h3:first-child {
+  margin-top: 4px;
+}
+.sbChoices {
+  padding: 4px;
+  gap: 3px;
+  border-radius: 14px;
+  background: #e9edeb;
+}
+.sbChoices button {
+  flex: 1;
+  font-size: 15px;
+  min-height: 40px;
+  line-height: 1.3;
+  border-radius: 11px;
+  color: #374f62;
+  padding: 4px;
+  white-space: nowrap;
+}
+.sbChoices button[aria-pressed='true'] {
+  background: var(--w-teal);
+  color: #fff;
+  box-shadow: 0 1px 4px #23372e22;
+  font-weight: 750;
+}
+.sbOptions p,
+.sbPrivacy {
+  font-size: 14px;
+  line-height: 1.54;
+  color: #506573;
+}
+.sbOptions p {
+  margin-top: 10px;
+}
+.sbPalette {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 22px;
+}
+.sbPalette button {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  color: #264157;
+  background: white;
+  font-size: 13px;
+  padding: 6px 4px;
+  border: 1px solid #d9e0de;
+  border-radius: 15px;
+}
+.sbPalette img {
+  width: 100%;
+  max-width: 62px;
+  object-fit: contain;
+  aspect-ratio: 1;
+}
+.sbPalette button[aria-pressed='true'] {
+  background: #e3f7ee;
+  border-color: var(--w-teal);
+  box-shadow: 0 0 0 1.5px var(--w-teal);
+  color: var(--w-teal);
+}
+.sbTotal {
+  margin-top: 22px;
+}
+.sbTotal > div {
+  font-size: 14px;
+  justify-content: space-between;
+  font-weight: 620;
+}
+.sbTotal strong {
+  color: var(--w-teal);
+}
+.sbTotal progress {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #deebe5;
+  accent-color: var(--w-teal);
+  overflow: hidden;
+}
+.sbTotal progress::-webkit-progress-bar {
+  background: #deebe5;
+}
+.sbTotal progress::-webkit-progress-value {
+  background: var(--w-teal);
+  border-radius: 8px;
+}
+.sbPage {
+  gap: 4px;
+  color: var(--w-teal);
+  line-height: 1.3;
+  font-weight: 740;
+  min-height: 41px;
+  justify-content: center;
+}
+.sbPage > b {
+  font-size: 19px;
+}
+.sbPage label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sbPage label svg {
+  position: absolute;
+  right: 8px;
+}
+.goals .sbPage select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: white;
+  cursor: pointer;
+  min-height: 42px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--w-teal);
+  border: 1px solid #c6d6cf;
+  text-align: center;
+  text-align-last: center;
+  padding: 6px 27px 6px 12px;
+  border-radius: 13px;
+  min-width: 96px;
+  max-width: 100%;
+}
+.sbPage .wbutton.only {
+  width: 40px;
+  min-width: 40px;
+  height: 41px;
+  min-height: 41px;
+  border-radius: 12px;
+}
+.sbOut {
+  grid-template-columns: minmax(0, 1.16fr) minmax(282px, 1fr);
+  align-items: start;
+}
+.sbPreview {
+  padding: 10px 14px 15px;
+  background: #eeeee8;
+  border-radius: 16px;
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  position: sticky;
+  top: 0;
+}
+.sbCanvas canvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  box-shadow:
+    0 2px 6px #2924191a,
+    0 10px 22px #2924190d;
+}
+.sbCanvas {
+  width: min(100%, max(234px, calc((100dvh - 298px) * 0.7066)));
+}
+.sbOptions h3 {
+  margin-top: 20px;
+}
+.sbToggles {
+  display: grid;
+  gap: 2px;
+}
+.sbToggles label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 630;
+  cursor: pointer;
+}
+.goals .sbToggles input {
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  min-height: 0;
+  flex: none;
+  accent-color: var(--w-teal);
+  margin: 0;
+  cursor: pointer;
+}
+.sbToggles input:disabled + span {
+  color: #697986;
+  font-weight: 500;
+}
+.sbPrivacy {
+  align-items: flex-start;
+  background: #f0f5f2;
+  color: #3b5f54;
+  padding: 10px;
+  gap: 6px;
+  border-radius: 12px;
+  margin: 9px 0 14px;
+}
+.sbPrivacy svg {
+  margin-top: 2px;
+}
+.sbPictures {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sbPictures .wbutton {
+  font-size: 14px;
+  padding: 8px;
+  gap: 5px;
+  flex: 1;
+}
+.sbOptions p {
+  font-size: 13px;
+  color: #536777;
+}
+.gStampOutput[aria-busy='true'] .sbHelp {
+  font-weight: 700;
+  color: var(--w-teal);
+}
+@page gStampSheet {
+  size: A4 portrait;
+  margin: 0;
+}
+@media print {
+  /* Each 100% resolves against the printable page, including the portal
+     wrappers. Fixed paper dimensions can spill into a second WebKit page
+     when the printer or browser reserves space for a header and footer. */
+  html:has(.gStampPrinting),
+  body.gStampPrinting,
+  body.gStampPrinting :is([data-dd365-shell], [data-dd365-work], #paper) {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    width: 100% !important;
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    background: white !important;
+    border: none !important;
+    page: gStampSheet;
+  }
+  body.gStampPrinting :is(dialog, dd365-bar),
+  body.gStampPrinting dialog::backdrop {
+    display: none !important;
+  }
+  .gStampPrinting #paper .gPrintedSheet {
+    display: block !important;
+    width: 100% !important;
+    /* Leave a small rounding allowance as CSS pixels become printer points. */
+    height: calc(100% - 2mm) !important;
+    object-fit: contain !important;
+    page: gStampSheet;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    margin: 0;
+    padding: 0;
+  }
+  .gStampPrinting #paper .gPrintedSheet + .gPrintedSheet {
+    page-break-before: always;
+    break-before: page;
+  }
+}
+
+@media (max-height: 850px) {
+  .gJourney {
+    padding-block: 7px;
+  }
+  .gFoot {
+    padding-block: 8px;
+  }
+  .w1 .gFoot .wbutton {
+    min-height: 44px;
+  }
+  .gLead,
+  .gPaperMode {
+    margin-bottom: 10px;
+  }
+  .gPictures,
+  .gTopics,
+  .gStocks {
+    gap: 8px;
+  }
+  .gPictures img {
+    aspect-ratio: 2.1;
+  }
+  .gTopics button {
+    min-height: 98px;
+    padding: 9px;
+  }
+  .gStampOutput :is(.whead, .wfoot) {
+    padding-block: 8px;
+  }
+  .gStampOutput .wbody {
+    padding-block: 13px;
+  }
+}
+@media (max-width: 1100px) {
+  .gJourney {
+    padding-inline: 9px;
+  }
+  .gJourney button {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .w1 .gShelf:has(.gStampLink) {
+    gap: 7px;
+  }
+  .w1 .gShelf:has(.gStampLink) > svg {
+    display: none;
+  }
+  .gStampLink.wbutton {
+    font-size: 14px;
+  }
+  .gPictures img {
+    aspect-ratio: 1.76;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait), (max-width: 760px) and (min-height: 530px) {
+  .goals:not(.gShow):not(.gExpand) .gMain.gGuiding {
+    grid-template-rows: clamp(194px, 43%, 560px) minmax(0, 1fr);
+  }
+  .gPath,
+  .gFoot {
+    width: 100%;
+    max-width: 626px;
+    margin-inline: auto;
+  }
+  .gJourney {
+    padding-block: 5px;
+  }
+  .gFoot {
+    padding: 7px 14px max(7px, env(safe-area-inset-bottom));
+  }
+  .w1 .gFoot .wbutton {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .gLead {
+    min-height: 27px;
+    margin-bottom: 8px;
+  }
+  .gLead h2 {
+    font-size: 20px;
+  }
+  .gPaperMode {
+    padding: 3px;
+    margin-bottom: 9px;
+  }
+  .gPaperMode button {
+    min-height: 38px;
+  }
+  .w1 .gShelf .gStampLink {
+    min-height: 36px;
+    font-size: 13px;
+    padding: 6px 12px;
+    gap: 5px;
+  }
+  .gPictures img {
+    aspect-ratio: 1.95;
+  }
+  .gPictures button > span {
+    font-size: 13px;
+    padding-block: 4px;
+  }
+  .gPictures,
+  .gStocks {
+    gap: 8px;
+  }
+}
+@media (min-width: 550px) and (max-width: 900px) and (orientation: portrait) {
+  .gPictures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .gTopics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 820px) {
+  .sbChoices button {
+    font-size: 14px;
+  }
+  .sbOut {
+    gap: 15px;
+  }
+  .sbPreview {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 695px) {
+  .w1 dialog.gStampOutput {
+    width: min(100vw, 565px);
+    max-height: calc(100dvh - max(6px, env(safe-area-inset-top)));
+    padding-bottom: env(safe-area-inset-bottom);
+    margin: auto auto 0;
+    border-radius: 20px 20px 0 0;
+  }
+  .gStampOutput :is(.whead, .wfoot) {
+    padding: 6px 12px;
+  }
+  .gStampOutput .wbody {
+    padding: 10px 13px 13px;
+  }
+  .gStampOutput .wfoot {
+    display: grid;
+    grid-template-columns: 1fr 1.24fr;
+    gap: 8px;
+  }
+  .gStampOutput .wfoot .wbutton {
+    min-width: 0;
+    padding-inline: 4px;
+    font-size: 15px;
+    gap: 5px;
+    min-height: 44px;
+  }
+  .sbOut {
+    display: block;
+  }
+  .sbChoices {
+    padding: 3px;
+  }
+  .sbChoices button {
+    font-size: 15px;
+    min-height: 38px;
+  }
+  .sbPage {
+    gap: 1px;
+  }
+  .sbPage > b {
+    font-size: 17px;
+  }
+  .sbCanvas {
+    width: clamp(158px, 25dvh, 245px);
+  }
+  .sbPreview {
+    position: static;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 5px 8px 11px;
+  }
+  .sbPreview .sbPage:has(> b) {
+    display: none;
+  }
+  .sbOptions h3 {
+    font-size: 15px;
+    margin: 12px 0 6px;
+  }
+  .sbOptions h3:first-child {
+    margin-top: 11px;
+  }
+  .sbToggles {
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 6px;
+  }
+  .sbToggles label {
+    font-size: 14px;
+    min-height: 40px;
+    line-height: 1.35;
+    gap: 6px;
+  }
+  .sbToggles label:first-child {
+    grid-column: 1/-1;
+  }
+  .sbPrivacy {
+    font-size: 13px;
+    padding: 8px;
+    margin: 6px 0 10px;
+  }
+  .sbPictures .wbutton {
+    font-size: 14px;
+    padding-inline: 5px;
+  }
+  .sbOptions p {
+    margin-top: 5px;
+  }
+}
+@media (max-width: 568px), (max-height: 565px) and (orientation: landscape) {
+  .gShelf:has(.gStampLink) > span {
+    display: none;
+  }
+  .gShelf .gStampLink {
+    font-size: 13px;
+    min-height: 35px !important;
+  }
+  .gTopics button {
+    min-height: 94px;
+    padding: 8px;
+    gap: 6px;
+    grid-template-columns: 38px 1fr;
+  }
+  .gTopics img {
+    width: 38px;
+    height: 38px;
+  }
+  .gTopics button strong {
+    font-size: 16px;
+  }
+  .gTopics button span {
+    font-size: 13px;
+  }
+  .gActions button {
+    font-size: 15px;
+    min-height: 49px;
+    padding: 9px;
+  }
+  .gMyAim {
+    padding: 9px 12px;
+    font-size: 15px;
+    margin-bottom: 9px;
+  }
+  .gGuiding .gText {
+    margin-top: 11px;
+  }
+  .gMyPhoto .wbutton,
+  .gCropTools .wbutton {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .gCrop .wfoot .wbutton {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 365px), (max-height: 565px) and (orientation: landscape) {
+  .gJourney {
+    padding: 3px 6px;
+    gap: 2px;
+  }
+  .gJourney button {
+    font-size: 13px;
+    gap: 4px;
+    min-height: 39px;
+  }
+  .gJourney i {
+    width: 24px;
+    height: 24px;
+  }
+  .gLead h2 {
+    font-size: 18px;
+  }
+  .gLead .wbutton.ghost {
+    font-size: 12px;
+    padding: 2px;
+  }
+  .gPictures,
+  .gStocks {
+    gap: 6px;
+  }
+  .gPictures button > span,
+  .gStocks button > span {
+    font-size: 12px;
+  }
+  .gPictures img {
+    aspect-ratio: 1.8;
+  }
+  .w1 .gFoot {
+    padding: 5px 9px;
+    gap: 6px;
+  }
+  .w1 .gFoot .wbutton {
+    padding: 6px 10px;
+    gap: 5px;
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .sbPage .wbutton.only {
+    width: 36px;
+    min-width: 36px;
+  }
+  .goals .sbPage select {
+    min-width: 76px;
+    font-size: 14px;
+  }
+  .sbToggles label {
+    font-size: 13px;
+  }
+}
+
+.sbLooks {
+  margin-bottom: 10px;
+}
+.sbLooks button {
+  padding: 3px 1px;
+  font-size: 14px;
+}
+.sbToggles {
+  grid-template-columns: 1fr;
+}
+.sbToggles label {
+  min-height: 39px;
+}
+@media (max-width: 695px) {
+  .sbLooks {
+    margin-bottom: 6px;
+  }
+  .sbToggles {
+    grid-template-columns: 1.15fr 1fr;
+  }
+  .sbToggles label:first-child {
+    grid-column: auto;
+  }
+  .sbToggles label {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .w1 .gStampOutput .wfoot {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .gStampOutput .wfoot .wbutton {
+    font-size: 14px;
+  }
+}
+@media (max-width: 355px) {
+  .sbToggles label {
+    font-size: 12px;
+  }
+  .gStampOutput .wfoot .wbutton {
+    font-size: 13px;
+  }
+}
+
+.sbCuts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #466172;
+  font-size: 14px;
+  margin-top: 9px;
+  border-top: 1px dashed #c9d4ce;
+  padding-top: 4px;
+}
+.sbCuts .wbutton.ghost {
+  color: #07665c;
+  font-size: 14px;
+  gap: 5px;
+  padding: 6px;
+  min-height: 42px;
+}
+.sbCuts .wbutton.ghost span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+button.sbCanvas {
+  position: relative;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  display: block;
+  cursor: zoom-in;
+  padding: 0;
+  background: white;
+}
+button.sbCanvas > .wicon {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 6px;
+  width: 29px;
+  height: 29px;
+  background: white;
+  color: var(--w-teal);
+  box-shadow: 0 1px 8px #17344838;
+  border: 1px solid #cddecf;
+  border-radius: 50%;
+}
+.w1 .sbLoupe .wbody {
+  padding: 10px 12px 16px;
+  background: #f1f2ee;
+}
+.sbLoupe p {
+  margin: 0 0 7px;
+  text-align: center;
+}
+.sbLoupe [data-w='sbLarger'] {
+  width: 100%;
+  display: block;
+  cursor: zoom-in;
+  padding: 0;
+  background: white;
+  box-shadow: 0 2px 6px #19334a1d;
+}
+.sbLoupe [data-w='sbLarger'][aria-pressed='true'] {
+  width: min(1190px, 190%);
+  cursor: zoom-out;
+}
+.sbLoupe [data-w='sbLarger'] img {
+  width: 100%;
+  height: auto;
+}
+
+/* The card stays at centre while trying layouts. This gesture is available
+   only on the guided page so it cannot change a drawing or a sticker. */
+#gFrame {
+  position: relative;
+}
+.gFlip {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100%, calc(var(--card-width, 100%) + 132px));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+.w1 :is(.gFlip, .gpStage) .wbutton.only {
+  color: var(--w-teal);
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #d5ddd8;
+  box-shadow:
+    0 3px 12px #162c3921,
+    0 1px 3px #162c390b;
+  pointer-events: auto;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+.gFlip .wicon,
+.gpStage .wicon {
+  width: 24px;
+  height: 24px;
+}
+.gShow .gFlip {
+  display: none;
+}
+.gMain.gGuiding #gFrame:has(.gFlip:not([hidden])) :is(.gSurface, #gArt) {
+  touch-action: pan-y pinch-zoom;
+  cursor: ew-resize;
+}
+.w1 .gShelf .gPosterLink {
+  background: var(--w-teal);
+  color: white;
+  border-color: var(--w-teal);
+}
+.w1 .gShelf .gPosterLink:hover {
+  background: #06564e;
+}
+.gBoard {
+  container-type: inline-size;
+}
+@container (max-width:650px) {
+  .w1 .gShelf:has(.gPosterLink) > :is(span, svg) {
+    display: none;
+  }
+}
+@container (max-width:370px) {
+  .w1 .gShelf:has(.gPosterLink) {
+    gap: 6px;
+    padding-inline: 3px;
+  }
+  .w1 .gShelf .gStampLink {
+    gap: 4px;
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+}
+@container (max-width:288px) {
+  .w1 .gShelf .gStampLink svg {
+    display: none;
+  }
+}
+.w1 button.gpVia {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 11px 13px;
+  margin: 12px 0;
+  background: #fdf4dd;
+  color: #744814;
+  border: 1px solid #ebd2a4;
+  border-radius: 14px;
+  line-height: 1.35;
+}
+.gpVia span {
+  flex: 1;
+}
+.gpVia b,
+.gpVia small {
+  display: block;
+}
+.gpVia b {
+  font-size: 16px;
+}
+.gpVia small {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.w1 button.gpVia:hover {
+  background: #ffedc6;
+}
+.w1 dialog.gPoster {
+  width: min(1460px, calc(100vw - 32px));
+  height: min(1090px, calc(100dvh - 32px));
+  max-height: none;
+  margin: auto;
+  border-radius: 23px;
+}
+.gPoster .whead {
+  padding: 9px 15px 9px 25px;
+  gap: 14px;
+}
+.gPoster .whead h2 {
+  font-size: 21px;
+  white-space: nowrap;
+}
+.gPoster .wbody {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(345px, 33%, 466px);
+  overflow: hidden;
+  padding: 0;
+}
+.gpGallery {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  background:
+    radial-gradient(#a39a823d 1px, transparent 1.1px) center/17px 17px,
+    linear-gradient(145deg, #faf8f2, #efede6);
+}
+.gpStage {
+  container-type: size;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y pinch-zoom;
+}
+.gpStrip {
+  --drag: 0px;
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gpPage {
+  --pw: min(calc((100cqh - 46px) * 595 / 842), calc(100cqw - 136px));
+  --step: calc(var(--pw) + clamp(7px, 3.2cqw, 27px));
+  position: absolute;
+  display: block;
+  width: var(--pw);
+  aspect-ratio: 595/842;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  box-shadow:
+    0 2px 3px #24343c1c,
+    0 9px 22px #3039381f;
+  background: white;
+  transform: translateX(calc(var(--offset) * var(--step) + var(--drag))) scale(0.89);
+  opacity: 0;
+  cursor: pointer;
+  pointer-events: none;
+  touch-action: pan-y pinch-zoom;
+}
+.gpPage:is([data-offset='-1'], [data-offset='1']) {
+  opacity: 0.57;
+  pointer-events: auto;
+}
+.gpPage[data-offset='0'] {
+  z-index: 1;
+  pointer-events: auto;
+  cursor: zoom-in;
+  transform: translateX(var(--drag));
+  opacity: 1;
+}
+.gpReady .gpStrip:not(.gpDragging) .gpPage {
+  transition:
+    transform 0.26s cubic-bezier(0.19, 0.75, 0.22, 1),
+    opacity 0.23s ease;
+}
+.gpDragging .gpPage,
+.gpPage:active {
+  cursor: grabbing;
+}
+.gpPage canvas,
+.gpThumb canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.w1 .gpStage .wbutton.only {
+  position: absolute;
+  top: calc(50% - 22px);
+  z-index: 3;
+  width: 48px;
+  height: 48px;
+}
+.gpPrev {
+  left: clamp(10px, 3cqw, 25px);
+}
+.gpNext {
+  right: clamp(10px, 3cqw, 25px);
+}
+.gpCaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 1px 12px 12px;
+}
+.gpCaption output,
+.gpCaption output span {
+  display: flex;
+  align-items: center;
+}
+.gpCaption output {
+  gap: 12px;
+  line-height: 1.35;
+}
+.gpCaption output span {
+  font-size: 14px;
+  font-weight: 740;
+  line-height: 1;
+  color: #34515a;
+  background: #fffefb;
+  border: 1px solid #d8dcd5;
+  padding: 7px 11px;
+  border-radius: 20px;
+}
+.gpCaption b {
+  font-size: 17px;
+}
+.w1 .gpCaption .wbutton {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--w-teal);
+  min-height: 40px;
+  padding: 7px 12px;
+}
+.gpTools {
+  border-left: 1px solid var(--w-stroke);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: #fff;
+}
+.gpInkSettings h3,
+.gpSettings h3 {
+  font-size: 21px;
+  line-height: 1.35;
+  margin: 0 0 4px;
+  letter-spacing: -0.03em;
+}
+.gpHint {
+  margin: 0 0 19px;
+  font-size: 14px;
+  color: var(--w-sub);
+}
+.gpRail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 9px;
+}
+.gpThumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #455668;
+  font-size: 14px;
+  font-weight: 640;
+  line-height: 1.3;
+  cursor: pointer;
+  border-radius: 9px;
+}
+.gpThumb i {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: clamp(72px, 8.5dvh, 94px);
+  padding: 4px;
+  background: #eeefe9;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px #1828300b;
+}
+.gpThumb canvas {
+  box-shadow: 0 1px 5px #20344521;
+}
+.gpThumb b {
+  display: none;
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  background: var(--w-teal);
+  color: white;
+  border-radius: 50%;
+  border: 2px solid white;
+}
+.gpThumb[aria-pressed='true'] i,
+.gpThumb:hover i {
+  border-color: var(--w-teal);
+  background: #e2f6ec;
+}
+.gpThumb[aria-pressed='true'] {
+  font-weight: 800;
+  color: var(--w-teal);
+}
+.gpThumb[aria-pressed='true'] b {
+  display: flex;
+}
+.gpFlags {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--w-stroke);
+}
+.gpFlags label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 38px;
+  font-size: 15px;
+  font-weight: 640;
+  cursor: pointer;
+}
+.gpFlags input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--w-teal);
+}
+.gpPrivacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 13px;
+  margin: 11px 0 0;
+  line-height: 1.58;
+  color: #506470;
+}
+.gpPrivacy .wicon {
+  color: var(--w-teal);
+  margin-top: 2px;
+}
+
+/* One desk for the artwork, stamp pad and A4 sheet. */
+.gOneBook {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 2px;
+  background: #fffefa;
+  border: 1px solid #b7ceca;
+  box-shadow: 0 2px 4px #30423712;
+  border-radius: 28px;
+  flex: none;
+}
+.w1 .gShelf .gOneBook .gStampLink {
+  box-shadow: none;
+  border: 0;
+  min-height: 38px;
+  padding-block: 6px;
+}
+.gPoster {
+  --gInset: clamp(16px, 1.8vw, 28px);
+  --gMild: #f1f3ee;
+}
+.gPoster .whead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.w1 .gPoster .whead [data-w='sbGoal'] {
+  justify-self: end;
+  color: var(--w-teal);
+}
+.gpViews {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--gMild);
+  border-radius: 15px;
+}
+.gpViews button {
+  min-height: 40px;
+  min-width: 123px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  gap: 8px;
+  color: #49606b;
+  font-weight: 740;
+  border-radius: 12px;
+  font-size: 16px;
+}
+.gpViews [aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 4px #24354221;
+  color: var(--w-teal);
+}
+.gpModes {
+  padding: 14px var(--gInset);
+  border-bottom: 1px solid var(--w-stroke);
+}
+.gpModes .sbChoices {
+  background: var(--gMild);
+}
+.gpModes button {
+  font-weight: 720;
+  font-size: 16px;
+  min-height: 43px;
+}
+.gpWeekSize {
+  margin-bottom: 16px;
+}
+.gpRange {
+  margin-bottom: 11px;
+}
+.gpRange button,
+.gpWeekSize button {
+  font-size: 14px;
+  min-height: 36px;
+}
+.gpRange button[aria-pressed='true'],
+.gpWeekSize button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--w-teal);
+}
+.gpEditor,
+.gpPrintPanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.gpSettings,
+.gpInkSettings {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px var(--gInset) 12px;
+  scrollbar-width: thin;
+}
+.gpFooter {
+  flex: none;
+  padding: 14px var(--gInset) 17px;
+  border-top: 1px solid var(--w-stroke);
+  position: relative;
+}
+.gpSave,
+.gpActions {
+  display: flex;
+  gap: 9px;
+}
+.gpActions .wbutton,
+.gpSave .wbutton {
+  flex: 1;
+  min-height: 47px;
+  padding: 8px;
+  gap: 6px;
+}
+.gpActions .wbutton.fill,
+.gpSave .wbutton.fill {
+  flex: 1.48;
+}
+.gpActions .wbutton.fill small {
+  font-size: inherit;
+}
+.w1 .gpActions [data-w='gpImage'] {
+  min-width: 46px;
+  flex: none;
+  background: #e7f5ef;
+  color: var(--w-teal);
+}
+.gpActions [data-w='gpImage'] span {
+  display: none;
+}
+.gpProgress {
+  position: absolute;
+  inset: 0;
+  background: #f3faf5f5;
+  color: var(--w-teal);
+  font-size: 18px;
+  font-weight: 750;
+  display: grid;
+  place-items: center;
+}
+.gpFileLinks,
+.gpExtras {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--w-stroke);
+}
+.w1 :is(.gpFileLinks, .gpExtras) .wbutton.ghost {
+  color: var(--w-teal);
+  padding: 5px 6px;
+  gap: 5px;
+  font-size: 14px;
+  min-height: 40px;
+}
+.w1 .gpFileLinks [data-w='sbClear'].wbutton {
+  color: #6e4f4d;
+}
+.gpRemember,
+.gpWeekNote {
+  font-size: 13px;
+  color: var(--w-sub);
+  margin: 7px 0;
+}
+.gpRemember {
+  background: var(--gMild);
+  padding: 12px 15px;
+  border-radius: 12px;
+}
+.gPoster .gpSaveNote {
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--w-sub);
+  margin: 0 0 6px;
+}
+.gUnsaved .gpSaveNote strong {
+  color: #864208;
+}
+.gUnsaved .gpSaveNote span,
+body:not(.gUnsaved) .gpSaveNote strong {
+  display: none;
+}
+.gUnsaved .gpSave [data-w='sbSave'] {
+  background: #fff6df;
+  border-color: #edce89;
+  color: #734108;
+}
+.gpWeekNote {
+  margin-top: 18px;
+}
+.sbPalette {
+  gap: 13px;
+}
+.sbPalette button {
+  font-weight: 650;
+  gap: 4px;
+  font-size: 14px;
+}
+.sbPalette img {
+  max-width: 78px;
+  padding: 2px;
+}
+.gpCaption .sbPage:empty {
+  display: none;
+}
+.gpCaption .sbPage label svg {
+  pointer-events: none;
+}
+.gpCaption .sbPage .wbutton {
+  background: #ffffffad;
+  border-radius: 50%;
+  border: 1px solid #d2dfda;
+}
+.gpCaption .sbPage .wbutton:disabled {
+  background: transparent;
+}
+.gpCaption .sbPage select {
+  border-radius: 23px;
+  min-height: 40px;
+}
+.gpCaption > [data-w='gpZoom'] {
+  white-space: nowrap;
+}
+.gpFlags:not(:has(label:not([hidden]))) {
+  display: none;
+}
+.gpFlags label {
+  font-size: 14px;
+}
+.gpThumb span {
+  font-size: 13px;
+}
+.gpPad {
+  display: none;
+}
+.gPoster[data-view='ink'] :is(.gpPage:not([data-offset='0']), .gpNext, .gpPrev) {
+  display: none;
+}
+.gPoster[data-view='ink'] .gpStage {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.gPoster[data-view='ink'] .gpStrip {
+  --sheet: min(calc(100cqw - 26px), max(438px, calc((100cqh - 38px) * 595 / 842)));
+  min-height: calc(var(--sheet) * 842 / 595 + 18px);
+}
+.gPoster[data-view='ink'] .gpPage {
+  width: var(--sheet);
+  pointer-events: none;
+  transition: none;
+}
+.gPoster[data-view='ink'] .gpPad {
+  container-type: inline-size;
+  position: absolute;
+  display: block;
+  z-index: 2;
+  aspect-ratio: 595/842;
+  width: var(--sheet);
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+}
+.gpPad button {
+  position: absolute;
+  background: transparent;
+  border-radius: 7px;
+  padding: 0;
+  border: 0;
+  touch-action: pan-y pinch-zoom;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.gpPad span {
+  display: none;
+}
+@container (max-width:530px) {
+  .gpPad span {
+    position: absolute;
+    display: block;
+    pointer-events: none;
+    font-size: clamp(10px, 2.6cqw, 13px);
+    font-weight: 800;
+    line-height: 1.12;
+    color: var(--letter);
+    background: var(--stock);
+    top: 1px;
+    white-space: nowrap;
+  }
+  .gpPad .gpDate {
+    left: 1px;
+    border-radius: 5px 1px 6px 0;
+    min-width: 4.2cqw;
+    background: white;
+  }
+  .gpPad .gpDate.rest {
+    background: var(--stock);
+    color: var(--weekend);
+  }
+  .gpPad .gpDates {
+    inset-inline: 0;
+    font-size: clamp(9px, 2.45cqw, 12px);
+  }
+}
+.gpPad .gpFresh {
+  animation: gpInk 0.33s ease-out;
+}
+@keyframes gpInk {
+  0% {
+    box-shadow:
+      inset 0 0 0 2px #0d9276,
+      0 0 0 0 #0d92767d;
+    background: #60db9e26;
+  }
+  100% {
+    box-shadow:
+      inset 0 0 0 0 #0d927600,
+      0 0 0 9px #0d927600;
+    background: transparent;
+  }
+}
+@media (hover: hover) {
+  .gpPad button:hover {
+    box-shadow: inset 0 0 0 2px #0d9276;
+    background: #9effdb29;
+  }
+  .gpViews button:hover,
+  .sbPalette button:hover,
+  .gpModes button[aria-pressed='false']:hover {
+    background: #e1f2ec;
+  }
+}
+@media (max-height: 935px) {
+  .gpModes {
+    padding-block: 9px;
+  }
+  .gpModes button {
+    min-height: 39px;
+  }
+  .gpWeekSize {
+    margin-bottom: 10px;
+  }
+  .gpSettings,
+  .gpInkSettings {
+    padding-block: 13px 9px;
+  }
+  .gpFlags,
+  .gpExtras,
+  .gpFileLinks {
+    margin-top: 9px;
+    padding-top: 6px;
+  }
+  .gpHint {
+    margin-bottom: 10px;
+  }
+  .gpPrivacy {
+    margin-top: 4px;
+  }
+  .gpRail {
+    gap: 9px 7px;
+  }
+  .gpThumb i {
+    max-width: min(8.5dvh, 79px);
+  }
+  .gpThumb {
+    gap: 4px;
+  }
+  .gpFooter {
+    padding-block: 10px 11px;
+  }
+  .gpRange {
+    margin-bottom: 7px;
+  }
+  .sbPalette {
+    margin-top: 11px;
+    gap: 10px;
+  }
+  .sbPalette img {
+    max-width: 65px;
+  }
+  .sbTotal {
+    margin-top: 15px;
+  }
+}
+@media (max-width: 1024px), (max-height: 700px) {
+  .w1 dialog.gPoster {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    margin: 0;
+  }
+  .gPoster .whead {
+    padding: 6px 11px 6px 18px;
+  }
+  .gPoster {
+    --gInset: 16px;
+  }
+}
+@media (max-width: 900px) and (min-height: 541px), (max-width: 550px) {
+  .gPoster .wbody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .gpTools {
+    display: contents;
+  }
+  .gpModes {
+    grid-row: 1;
+    padding: 5px 12px;
+    background: var(--paperSnow);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .gpModes .sbChoices {
+    max-width: 445px;
+    width: 100%;
+  }
+  .gpModes .sbChoices button {
+    min-height: 36px;
+    font-size: 15px;
+  }
+  .gpGallery {
+    grid-row: 2;
+  }
+  .gpPrintPanel,
+  .gpEditor {
+    grid-row: 3;
+    max-height: 45dvh;
+    background: #fff;
+    border-top: 1px solid var(--w-stroke);
+    min-width: 0;
+    width: 100%;
+    justify-self: center;
+  }
+  .gpSettings,
+  .gpInkSettings {
+    flex: 0 1 auto;
+    padding: 9px 13px 2px;
+    width: min(100%, 650px);
+    margin: 0 auto;
+  }
+  .gpSettings h3,
+  .gpInkSettings h3,
+  .gpSettings .gpHint,
+  .gpWeekNote,
+  .sbTotal,
+  .gpRemember {
+    display: none;
+  }
+  .gpInkSettings .gpHint {
+    margin: 0 0 7px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .gpRail {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: clamp(4px, 1.32vw, 10px);
+  }
+  .gpThumb {
+    gap: 0;
+  }
+  .gpThumb i {
+    padding: 2px;
+    border-radius: 6px;
+    max-width: clamp(42px, 8dvh, 83px);
+  }
+  .gpThumb span,
+  .sbPalette button span {
+    display: none;
+  }
+  .gpThumb b {
+    width: 18px;
+    height: 18px;
+    border-width: 1px;
+  }
+  .gpCaption {
+    gap: 11px;
+    padding: 0 5px 6px;
+  }
+  .gpCaption output {
+    gap: 6px;
+  }
+  .gpCaption b {
+    font-size: 15px;
+  }
+  .gpCaption .wbutton {
+    padding: 3px 7px;
+  }
+  .gpPage {
+    --pw: min(calc((100cqh - 26px) * 595 / 842), calc(100cqw - 94px));
+  }
+  .w1 .gpStage .wbutton.only {
+    width: 42px;
+    height: 42px;
+    top: calc(50% - 21px);
+  }
+  .gpPrev {
+    left: 5px;
+  }
+  .gpNext {
+    right: 5px;
+  }
+  .gpFlags,
+  .gpFileLinks,
+  .gpExtras {
+    border: 0;
+    gap: 4px 14px;
+    margin: 3px 0 0;
+    justify-content: center;
+    padding: 0;
+  }
+  .gpFlags label {
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .gpPrivacy {
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    line-height: 1.35;
+    margin: 2px 0;
+  }
+  .gpPrivacy .wicon {
+    margin: 0;
+  }
+  .w1 :is(.gpExtras, .gpFileLinks) .wbutton.ghost {
+    min-height: 34px;
+    padding: 4px;
+    font-size: 13px;
+  }
+  .sbPalette {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 0;
+  }
+  .sbPalette button {
+    padding: 4px;
+    min-height: 45px;
+  }
+  .sbPalette img {
+    width: 100%;
+    padding: 0;
+    max-width: 56px;
+  }
+  .gpFooter {
+    border: 0;
+    width: min(100%, 650px);
+    margin: 0 auto;
+    padding: 4px 12px 10px;
+  }
+  .gpRange,
+  .gpWeekSize {
+    margin: 0 auto 6px;
+    padding: 3px;
+    max-width: 470px;
+  }
+  .gpWeekSize button,
+  .gpRange button {
+    min-height: 34px;
+  }
+  .gPoster[data-view='ink'] .gpStrip {
+    --sheet: min(calc(100cqw - 14px), max(335px, calc((100cqh - 20px) * 595 / 842)));
+  }
+}
+@media (max-width: 655px) {
+  .gPoster .whead {
+    display: flex;
+    gap: 5px;
+    padding: 5px 8px 5px 12px;
+  }
+  .w1 .gPoster .whead [data-w='sbGoal'] {
+    padding: 3px;
+    min-width: 34px;
+    min-height: 38px;
+  }
+  .w1 .gPoster .whead [data-w='sbGoal'] span {
+    display: none;
+  }
+  .gPoster .whead h2 {
+    font-size: 17px;
+  }
+  .gpViews {
+    padding: 3px;
+    gap: 2px;
+    margin-left: auto;
+  }
+  .gpViews button {
+    min-width: 0;
+    min-height: 37px;
+    padding: 4px 9px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .gpViews button svg {
+    display: none;
+  }
+  .gPoster .whead .wbutton.only {
+    width: 37px;
+    min-width: 37px;
+    height: 37px;
+    min-height: 37px;
+  }
+  .gpModes {
+    padding: 3px 9px;
+  }
+  .gpModes .sbChoices {
+    padding: 3px;
+  }
+  .gpCaption output span {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  .gpCaption output b {
+    font-size: 14px;
+  }
+  .w1 .gpCaption > [data-w='gpZoom'] {
+    padding: 2px;
+    min-width: 38px;
+  }
+  .gpCaption:has(select) [data-w='gpZoom'] span,
+  .gpCaption:has(select) output b {
+    display: none;
+  }
+  .gpCaption:has(select) output span {
+    font-size: 13px;
+  }
+  .gpCaption:has(select) {
+    gap: 6px;
+  }
+  .gpCaption .sbPage .wbutton {
+    padding: 2px;
+    width: 38px;
+    min-width: 38px;
+  }
+  .gpCaption .sbPage select {
+    font-size: 15px;
+    min-width: 85px;
+    max-width: 128px;
+  }
+  .gpFlags label {
+    gap: 5px;
+  }
+  .gpFlags {
+    column-gap: 13px;
+  }
+  .gpExtras,
+  .gpFileLinks {
+    margin-top: 1px;
+  }
+}
+@media (min-width: 381px) and (max-width: 655px) and (min-height: 541px) {
+  .gpCaption:has(select) output b {
+    display: block;
+    font-size: 13px;
+    max-width: 20vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 380px), (max-height: 705px) and (orientation: portrait) {
+  .w1 .gPoster .whead [data-w='sbGoal'],
+  .gpActions .wbutton.fill small {
+    display: none;
+  }
+  .gPoster .whead {
+    padding: 2px 4px 2px 9px;
+    gap: 3px;
+  }
+  .gPoster .whead h2 {
+    font-size: 15px;
+  }
+  .gpViews button {
+    font-size: 13px;
+    min-height: 34px;
+    padding-inline: 7px;
+  }
+  .gpSettings,
+  .gpInkSettings {
+    padding: 6px 9px 0;
+  }
+  .gpCaption {
+    padding-bottom: 3px;
+  }
+  .gpCaption:has(select) {
+    gap: 3px;
+  }
+  .gpCaption:has(select) output span {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .gpCaption .sbPage select {
+    max-width: 108px;
+    min-width: 78px;
+    font-size: 14px;
+  }
+  .gpPage {
+    --pw: min(calc((100cqh - 12px) * 595 / 842), calc(100cqw - 88px));
+  }
+  .gpFooter {
+    padding: 4px 9px 7px;
+  }
+  .gpRange,
+  .gpWeekSize {
+    margin-bottom: 4px;
+  }
+  .gpFlags {
+    column-gap: 8px;
+  }
+  .gpFlags label {
+    font-size: 12px;
+  }
+  .gpPrivacy {
+    font-size: 11px;
+  }
+  .gpActions .wbutton,
+  .gpSave .wbutton {
+    min-height: 43px;
+    gap: 4px;
+  }
+  .gpInkSettings .gpHint {
+    font-size: 12px;
+  }
+}
+@media (max-width: 550px) and (max-height: 615px) {
+  .gpInkSettings .gpHint {
+    display: none;
+  }
+  .gpInkSettings {
+    padding-top: 4px;
+  }
+}
+@media (min-width: 551px) and (max-height: 540px) {
+  .gpActions .wbutton.fill small {
+    display: none;
+  }
+  .gPoster .whead {
+    padding: 1px 5px 1px 13px;
+    gap: 4px;
+  }
+  .gPoster .whead h2 {
+    font-size: 16px;
+  }
+  .gpViews {
+    padding: 3px;
+    gap: 2px;
+    margin: auto;
+  }
+  .gpViews button {
+    min-height: 34px;
+    min-width: 0;
+    font-size: 14px;
+    gap: 5px;
+    padding: 3px 10px;
+  }
+  .gpViews svg {
+    display: none;
+  }
+  .gPoster .wbody {
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 40%, 335px);
+  }
+  .gPoster {
+    --gInset: 9px;
+  }
+  .gpModes {
+    padding-block: 4px;
+  }
+  .gpModes .sbChoices,
+  .gpWeekSize,
+  .gpRange {
+    padding: 3px;
+  }
+  .gpModes button,
+  .gpWeekSize button,
+  .gpRange button {
+    min-height: 33px;
+    font-size: 13px;
+  }
+  .gpSettings,
+  .gpInkSettings {
+    padding-block: 6px;
+  }
+  .gpSettings h3,
+  .gpInkSettings h3,
+  .gpHint,
+  .gpThumb span,
+  .sbPalette button span,
+  .gpWeekNote,
+  .gpRemember {
+    display: none;
+  }
+  .gpWeekSize {
+    margin-bottom: 5px;
+  }
+  .gpRail {
+    gap: 4px;
+  }
+  .gpThumb i {
+    width: min(12dvh, 68px);
+    padding: 2px;
+    border-radius: 6px;
+  }
+  .gpThumb b {
+    height: 16px;
+    width: 16px;
+    border-width: 1px;
+  }
+  .gpFlags {
+    border: 0;
+    gap: 0 8px;
+    margin-top: 4px;
+    padding: 0;
+  }
+  .gpFlags label {
+    font-size: 12px;
+    min-height: 33px;
+  }
+  .gpFlags input {
+    width: 16px;
+    height: 16px;
+  }
+  .gpPrivacy {
+    font-size: 11px;
+    margin: 0;
+  }
+  .gpFileLinks,
+  .gpExtras {
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+  .w1 :is(.gpExtras, .gpFileLinks) .wbutton.ghost {
+    font-size: 12px;
+    padding: 3px;
+    gap: 4px;
+    min-height: 34px;
+  }
+  .sbPalette {
+    margin-top: 0;
+    gap: 6px;
+  }
+  .sbPalette button {
+    min-height: 39px;
+    padding: 2px;
+  }
+  .sbPalette img {
+    max-width: clamp(37px, 12.2dvh, 58px);
+    width: 100%;
+  }
+  .sbTotal {
+    margin: 3px 0 4px;
+  }
+  .sbTotal progress {
+    display: none;
+  }
+  .gpCaption {
+    padding: 0 3px;
+    gap: 8px;
+  }
+  .gpCaption output {
+    gap: 6px;
+  }
+  .gpCaption output b {
+    font-size: 13px;
+  }
+  .gpCaption output span {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .gpCaption:has(select) [data-w='gpZoom'] span,
+  .gpCaption:has(select) output b {
+    display: none;
+  }
+  .w1 .gpCaption .wbutton {
+    min-height: 35px;
+    min-width: 35px;
+    padding: 2px;
+    font-size: 12px;
+  }
+  .gpCaption .sbPage {
+    gap: 1px;
+    min-height: 37px;
+  }
+  .gpCaption .sbPage select {
+    min-width: 78px;
+    max-width: 110px;
+    min-height: 36px;
+    font-size: 14px;
+  }
+  .gpFooter {
+    padding: 5px 7px;
+  }
+  .gpRange {
+    margin-bottom: 4px;
+  }
+  /* Give the page count room on small landscape phones in either language. */
+  .gpRange button {
+    min-width: 0;
+    white-space: normal;
+    padding-inline: 2px;
+  }
+  .gpRange button:last-child {
+    flex: 1.5;
+  }
+  .gpPage {
+    --pw: min(calc((100cqh - 15px) * 595 / 842), calc(100cqw - 100px));
+  }
+  .gpActions,
+  .gpSave {
+    gap: 5px;
+  }
+  .w1 .gpFooter .wbutton {
+    min-height: 40px;
+    font-size: 13px;
+    padding: 5px 3px;
+    gap: 3px;
+  }
+  .w1 .gpActions [data-w='gpImage'] {
+    min-width: 36px;
+  }
+}
+
+.w1.goals .gReviewDate{display:grid;gap:7px;max-width:100%;min-width:0}
+.w1.goals .gReviewDate input{width:100%;max-width:100%;min-width:0;min-height:46px;font:inherit;color:#104251;background:white;border:1px solid #bdceca;border-radius:12px;padding:7px 11px;box-sizing:border-box}
