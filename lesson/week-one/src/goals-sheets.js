@@ -2,20 +2,21 @@
 import { $, $$, on, panel, btn, esc, icon, dl, pngFile, tell } from './dom.js'
 import { scene, codes, ratios, presets, dayISO, dayOK } from './intent.js'
 import { textField, watchFields } from './goal-fields.js'
-import { downloadCheck } from './goal-start.js'
+import { downloadCheck, words } from './goal-start.js'
 import { takePhoto, takeVoice } from './local-studio.js'
 import { drawCard, cardThumb } from './card-painter.js'
 
 const gallery = []
 export function templateBook(s, apply) {
+  const t = words()
   const d = panel(
-    '想從哪張卡開始？',
+    t.editor.chooseTemplate,
     `<div class="gBooklist">${presets
-      .map(({ label, caption }, i) => {
+      .map((_, i) => {
         gallery[i] ??= cardThumb(scene(i), 388)
-        return `<button type="button" data-w="gSelectT" data-v="${i}" aria-pressed="${codes[i] === s.code}"><div><img alt="" src="${gallery[i]}">${i === 4 ? icon('Plus', 42) : ''}</div><b>${label}</b><span>${caption}</span></button>`
+        return `<button type="button" data-w="gSelectT" data-v="${i}" aria-pressed="${codes[i] === s.code}"><div><img alt="" src="${gallery[i]}">${i === 4 ? icon('Plus', 42) : ''}</div><b>${t.editor.sampleNames[i]}</b><span>${t.editor.captions[i]}</span></button>`
       })
-      .join('')}</div><p class="wminor">範本的內容都可以修改。請用暱稱，寫下一件你真心想嘗試的事。</p>`,
+      .join('')}</div><p class="wminor">${t.editor.templatesHint}</p>`,
     'gTemplates',
   )
   on(
@@ -29,14 +30,14 @@ export function templateBook(s, apply) {
 }
 export function shareCard(s, change, t, poster) {
   const d = panel(
-    '下載及分享',
-    `<div class="gExport"><canvas aria-label="將會分享的卡片預覽"></canvas>
- <div><h3>選擇圖片比例</h3>
- <div class="gRatios">${ratios.map(([n, aspect, h], i) => `<button data-w="gOutRatio" data-v="${i}" type="button"><i style="aspect-ratio:1080/${h}"></i>${n}<span>${aspect}</span></button>`).join('')}</div>
+    t.editor.share,
+    `<div class="gExport"><canvas aria-label="${t.editor.preview}"></canvas>
+ <div><h3>${t.editor.imageShape}</h3>
+ <div class="gRatios">${ratios.map(([, aspect, h], i) => `<button data-w="gOutRatio" data-v="${i}" type="button"><i style="aspect-ratio:1080/${h}"></i>${t.editor.ratios[i]}<span>${aspect}</span></button>`).join('')}</div>
  <p class="gSizeNote"></p>
- <div class="gAssure">${icon('ShieldCheck', 20)}<span>只分享預覽中的卡面。圖片不會包含私人記錄、錄音或隱藏圖層。</span></div>
- <p class="wminor">分享前請檢查卡上的相片、署名和文字，避免公開真名或學校資料。</p>
- <div class="gOutDo">${btn('gPNG', '下載 PNG', 'ImageDown', 'fill') + btn('gNative', '分享圖片', 'Share2', 'pale')}</div>
+ <div class="gAssure">${icon('ShieldCheck', 20)}<span>${t.editor.onlyFront}</span></div>
+ <p class="wminor">${t.editor.checkPrivacy}</p>
+ <div class="gOutDo">${btn('gPNG', t.editor.png, 'ImageDown', 'fill') + btn('gNative', t.editor.shareImage, 'Share2', 'pale')}</div>
  <div class="gExportSave"><span>${esc(t.exportTip)}</span>${downloadCheck(t)}${btn('gSaveNow', t.stampSave, 'Save', 'ghost')}</div>
  <button type="button" class="gpVia" data-w="gOutPoster" aria-haspopup="dialog">${icon('LayoutGrid', 23)}<span><b>${t.poster}</b><small>${t.posterBoth}</small></span>${icon('ChevronRight')}</button>
  <p class="wminor gHow" role="status"></p></div></div>`,
@@ -59,7 +60,7 @@ export function shareCard(s, change, t, poster) {
     can = false
     send.hidden = true
     download.disabled = true
-    hint.textContent = '準備圖片…'
+    hint.textContent = t.editor.preparing
     const out = change(current) || s
     drawCard(c, out)
     b.textContent = 'PNG　·　1080 × ' + c.height + ' px'
@@ -74,10 +75,10 @@ export function shareCard(s, change, t, poster) {
       } catch {}
       send.hidden = !can
       hint.textContent = can
-        ? '按「分享圖片」，再從分享選單選擇 WhatsApp 或社交平台。'
-        : '下載圖片後，在 WhatsApp、Instagram 或 Threads 選取該圖片。'
+        ? t.editor.shareMenu
+        : t.editor.downloadMenu
     } catch {
-      hint.textContent = '圖片未能匯出，請關閉其他分頁再試。'
+      hint.textContent = t.editor.failedExport
     }
   }
   on(
@@ -95,7 +96,7 @@ export function shareCard(s, change, t, poster) {
         try {
           await navigator.share({ files: [file] })
         } catch (e) {
-          if (e.name !== 'AbortError') hint.textContent = '這部裝置不支援直接分享，請下載 PNG 再傳送。'
+          if (e.name !== 'AbortError') hint.textContent = t.editor.noShare
         }
       },
     },
@@ -115,7 +116,6 @@ function short(iso) {
   const d = noon(iso)
   return d.getMonth() + 1 + '/' + d.getDate()
 }
-const statuses = ['未記錄', '已嘗試', '需要幫助', '休息']
 export function weekBook(project, save, t) {
   const read = () => project.read().week
   const update = (v, key = '') => {
@@ -126,13 +126,13 @@ export function weekBook(project, save, t) {
     return textField(k, title, ph, read()[k], more ? 2 : 0, 'week')
   }
   const d = panel(
-    '七日後，再打開',
+    t.editor.journal,
     `<div class="gPrivate">${icon('LockKeyhole', 17)} ${esc(t.journalTip)}</div>
- <div class="gEntry">${icon('Target', 26)}<div><b>${esc(project.read().goal || '我想做到的事')}</b><p>${esc(project.read().step || '先試一小步。')}</p></div></div>
- <div class="gStages" role="group" aria-label="七日記錄">${['先想一想', '每天嘗試', '回顧'].map((n, i) => btn('gwTab', n, '', 'ghost', i)).join('')}</div>
+ <div class="gEntry">${icon('Target', 26)}<div><b>${esc(project.read().goal || t.editor.myAim)}</b><p>${esc(project.read().step || t.editor.smallStep)}</p></div></div>
+ <div class="gStages" role="group" aria-label="${t.editor.sevenDays}">${t.editor.stages.map((n, i) => btn('gwTab', n, '', 'ghost', i)).join('')}</div>
  <div class="gPage"></div>`,
     'gWeek',
-    btn('gwSave', '儲存進度', 'Save') + btn('gwNext', '下一步', 'ArrowRight', 'fill'),
+    btn('gwSave', t.editor.save, 'Save') + btn('gwNext', t.editor.stageActions[0], 'ArrowRight', 'fill'),
   )
   $('.wfoot', d).insertAdjacentHTML('beforebegin', downloadCheck(t))
   const area = $('.gPage', d),
@@ -145,24 +145,25 @@ export function weekBook(project, save, t) {
     const w = read(),
       date = w.start || dayISO()
     for (const [j, t] of $$('[data-w=gwTab]', d).entries()) t.setAttribute('aria-pressed', j === stage)
-    next.textContent = ['開始記錄', '回顧', '完成'][stage]
+    next.textContent = t.editor.stageActions[stage]
+    next.parentElement.setAttribute('aria-label', next.textContent)
     $('audio', area)?.pause()
     if (stage === 0)
-      area.innerHTML = `<div class="gFields"><label class="gText"><span>哪天開始？</span><input aria-label="開始日期" type="date" min="1900-01-01" max="9998-12-31" value="${date}"></label>
-  ${input('when', '如果遇到…', '例如，放學回家後太累')}
-  ${input('then', '我就會…', '只畫一條線，明天再繼續。')}
-  ${input('support', '誰可以幫忙？', '例如，請家人每晚聽我說一分鐘。')}</div>`
+      area.innerHTML = `<div class="gFields"><label class="gText"><span>${t.editor.beginDay}</span><input aria-label="${t.editor.startDate}" type="date" min="1900-01-01" max="9998-12-31" value="${date}"></label>
+  ${input('when', t.editor.when, t.editor.whenHint)}
+  ${input('then', t.editor.then, t.editor.thenHint)}
+  ${input('support', t.editor.support, t.editor.supportHint)}</div>`
     else if (stage === 1) {
-      area.innerHTML = `<h3>今天的進展如何？</h3><div class="gDays">${w.days.map((v, k) => `<button data-w="gwDay" data-v="${k}" type="button" aria-pressed="${k === day}" data-stat="${v}"><span>${short(shift(date, k))}</span>${icon(['Circle', 'CircleCheck', 'Heart', 'CloudMoon'][v], 23)}<small>${['未記', '已嘗試', '求助', '休息'][v]}</small></button>`).join('')}</div>
-   ${day < 0 ? '<p class="wminor">選一天，記下自己有沒有嘗試。每天的進度可以不同。</p>' : `<div class="gStatus"><b>${short(shift(date, day))}</b>${statuses.map((n, j) => btn('gwMark', n, '', j === w.days[day] ? 'pale' : 'ghost', j)).join('')}</div>`}
-   <div class="gProof"><h3>記錄一點進步</h3><div class="wline">${btn('gwPhoto', w.photo ? '更換相片' : '拍照', 'Camera') + btn('gwVoice', w.audio ? '重新錄音' : '說一句', 'Mic')}</div>
-   ${w.photo ? `<figure><img alt="自己的進度相片" src="${w.photo}">${btn('gwDelete', '刪除相片', 'Trash2', 'only ghost', 'photo')}</figure>` : ''}
-   ${w.audio ? `<figure><audio controls src="${w.audio}"></audio>${btn('gwDelete', '刪除錄音', 'Trash2', 'only ghost', 'audio')}</figure>` : ''}</div>`
+      area.innerHTML = `<h3>${t.editor.today}</h3><div class="gDays">${w.days.map((v, k) => `<button data-w="gwDay" data-v="${k}" type="button" aria-pressed="${k === day}" data-stat="${v}"><span>${short(shift(date, k))}</span>${icon(['Circle', 'CircleCheck', 'Heart', 'CloudMoon'][v], 23)}<small>${t.editor.shortStatus[v]}</small></button>`).join('')}</div>
+   ${day < 0 ? '<p class="wminor">' + t.editor.chooseDate + '</p>' : `<div class="gStatus"><b>${short(shift(date, day))}</b>${t.editor.status.map((n, j) => btn('gwMark', n, '', j === w.days[day] ? 'pale' : 'ghost', j)).join('')}</div>`}
+   <div class="gProof"><h3>${t.editor.progress}</h3><div class="wline">${btn('gwPhoto', w.photo ? t.editor.changePhoto : t.editor.take, 'Camera') + btn('gwVoice', w.audio ? t.editor.rerecord : t.editor.voice, 'Mic')}</div>
+   ${w.photo ? `<figure><img alt="${t.editor.photoAlt}" src="${w.photo}">${btn('gwDelete', t.editor.deletePhoto, 'Trash2', 'only ghost', 'photo')}</figure>` : ''}
+   ${w.audio ? `<figure><audio controls src="${w.audio}"></audio>${btn('gwDelete', t.editor.deleteAudio, 'Trash2', 'only ghost', 'audio')}</figure>` : ''}</div>`
     } else
-      area.innerHTML = `<div class="gReflection"><b>${short(date)} 至 ${short(shift(date, 6))}</b><p>${w.days.filter((v) => v === 1).length} 天有嘗試　·　${w.days.filter((v) => v === 2).length} 天需要幫助　·　${w.days.filter((v) => v === 3).length} 天休息</p></div>
-   <div class="gFields">${input('review', '哪次嘗試最有用？為甚麼？', '說說你還記得的一點進步。', true)}
-   ${input('next', '下一次你會改變甚麼？', '將第一步再細分，或者試另一個方法。', true)}</div>
-   <p class="wminor">想在七天後回顧？請按「儲存進度」儲存記錄。下次可在「檔案」中重新開啟。</p>`
+      area.innerHTML = `<div class="gReflection"><b>${short(date)}${t.editor.to}${short(shift(date, 6))}</b><p>${w.days.filter((v) => v === 1).length}${t.editor.tried}　·　${w.days.filter((v) => v === 2).length}${t.editor.help}　·　${w.days.filter((v) => v === 3).length}${t.editor.rest}</p></div>
+   <div class="gFields">${input('review', t.editor.review, t.editor.reviewHint, true)}
+   ${input('next', t.editor.next, t.editor.nextHint, true)}</div>
+   <p class="wminor">${t.editor.saveJournal}</p>`
   }
   function commitDate() {
     if (!read().start) update({ start: dayISO() })
@@ -193,7 +194,7 @@ export function weekBook(project, save, t) {
         show()
       },
       gwVoice: () =>
-        takeVoice('說一句', '今天試了甚麼？哪一步最困難？', 15, (audio) => {
+        takeVoice(t.editor.voice, t.editor.recall, 15, (audio) => {
           commitDate()
           update({ audio })
           show()
@@ -205,7 +206,7 @@ export function weekBook(project, save, t) {
             update({ photo })
             show()
           },
-          { title: '記錄一點進步' },
+          { title: t.editor.progress },
         ),
       gwDelete: (k) => {
         update({ [k]: '' })

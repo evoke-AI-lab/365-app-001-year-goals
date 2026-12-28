@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { course } from '@/lib/lesson'
 import { manifest } from '@/lib/config'
 import * as messages from '@/lib/i18n'
@@ -8,13 +8,6 @@ type Lesson = { id: string; slug: string; view: string; start: string } & Record
   'title' | 'subject' | 'ask' | 'doIt' | 'explain' | 'expect' | 'limit',
   Record<'zh-HK' | 'en', string>
 >
-type Methods = {
-  pressUrl(href: string, base: string, lesson: Lesson, step: number): string
-  readStep(search: string): number
-  card(lesson: Lesson, answers: string[]): string
-  readCard(lesson: Lesson, file: string): string[]
-  mergeCards(lesson: Lesson, previous: string[][], incoming: string[]): { list: string[][]; skipped: number }
-}
 const { dd365Lessons, dd365Texts, dd365Files } = messages as typeof messages & {
   dd365Files: Record<string, Record<'zh-HK' | 'en', string>>
   dd365Lessons: Record<string, Lesson>
@@ -63,41 +56,78 @@ for (const view of course.views) {
     expect(view.entry).toBe('room/' + view.key + '-boot.mjs')
     expect(view.styles).toContain('room/host.css')
     const built = readFileSync('public/work/' + view.key + '.js', 'utf8')
-    expect(built).toContain('DD365-Response')
+    expect(built).not.toMatch(/DD365-Response|dd365card|dd365:add-evidence|ddstep|ddlang|data-local-task/)
+    expect(built).not.toMatch(/派題|看功課|交功課|放入我的回答|交回這份|投影派題|另開學生頁/)
+    expect(built).toContain('dd365:project')
     expect(built).toContain('dd365-desk')
     expect(built).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/)
   })
-
-  it(view.key + ' only shares a known step, never the open URL or the pupil’s work', async () => {
-    const { pressUrl, readStep } = await vi.importActual<Methods>('@/lesson/room/model.mjs')
-    const lesson = dd365Lessons[view.key]
-    for (const base of ['', '/' + manifest.slug]) {
-      const address = 'https://school.invalid/private?class=hidden&draft=unsaved#pupil-answer'
-      const link = new URL(pressUrl(address, base, lesson, 1))
-      expect(link.origin).toBe('https://school.invalid')
-      expect(link.pathname).toBe(base || '/')
-      expect([...link.searchParams.keys()].sort()).toEqual(view.key === 'tuner' ? ['ddstep', 'view'] : ['ddstep'])
-      expect(readStep(link.search)).toBe(1)
-      expect(link.hash).toBe(new URL(lesson.start, 'https://school.invalid/').hash)
-      expect(pressUrl(address, base, lesson, 3)).toBe('')
-      expect(pressUrl('file:///work/index.html', base, lesson, 1)).toBe('')
-    }
-    expect(readStep('?ddstep=1&ddstep=2')).toBe(-1)
-  })
-
-  it(view.key + ' reads only matching response cards and limits batches to 50', async () => {
-    const { card, readCard, mergeCards } = await vi.importActual<Methods>('@/lesson/room/model.mjs')
-    const lesson = dd365Lessons[view.key]
-    const answers = ['預測', '試一試', '解釋']
-    const good = card(lesson, answers)
-    expect(readCard(lesson, good)).toEqual(answers)
-    const other = card({ ...lesson, id: '000' }, answers)
-    const tooLong = card(lesson, ['x'.repeat(241), '', ''])
-    const extra = JSON.stringify({ ...JSON.parse(good), profile: 'unrequested' })
-    const inputs = [other, tooLong, extra, '{', ...Array(51).fill(good)]
-    const batch = mergeCards(lesson, [], inputs)
-    expect(batch.list).toHaveLength(50)
-    expect(batch.skipped).toBe(5)
-    expect(batch.list.every((row) => row.join() === answers.join())).toBe(true)
-  })
 }
+
+it('offers a local lesson plan in both languages without a class hand-in flow', () => {
+  for (const lang of ['zh-HK', 'en'] as const) {
+    const text = dd365Texts[lang]
+    expect(text.localHint.length).toBeGreaterThan(0)
+    expect(text.planPrint.length).toBeGreaterThan(0)
+    for (const key of ['send', 'review', 'collect', 'downloadCard', 'openCard', 'tryLocal', 'join']) {
+      expect(text).not.toHaveProperty(key)
+    }
+  }
+})
+
+it('keeps the live tutorial and teacher plan separate in both locales', () => {
+  const { dd365Tutorial } = messages
+  expect(Object.keys(dd365Tutorial.en.tips)).toEqual(Object.keys(dd365Tutorial['zh-HK'].tips))
+  for (const language of ['zh-HK', 'en'] as const) {
+    const hints = dd365Tutorial[language]
+    expect(hints.name).toBe(dd365Texts[language].tutorial)
+    expect(hints.name).not.toBe(dd365Texts[language].room)
+    for (const pair of Object.values(hints.tips)) {
+      expect(pair).toHaveLength(2)
+      for (const sentence of pair) expect(sentence.trim()).toBeTruthy()
+    }
+  }
+  const frame = readFileSync('lesson/room/frame.mjs', 'utf8')
+  expect(frame).toContain("button('tour', t.tutorial")
+  expect(frame).toContain("row('desk', t.room")
+  expect(frame).not.toContain("button('desk',")
+  const guide = readFileSync('lesson/room/tour.mjs', 'utf8')
+  expect(guide).not.toMatch(/[.]click[(]|[.]dispatchEvent[(]|[.]submit[(]|[.]value\\s*=|localStorage|sessionStorage/)
+})
+
+it('keeps a single toolbar and the activity actions in About', () => {
+  const frame = readFileSync('lesson/room/frame.mjs', 'utf8')
+  const host = readFileSync('lesson/room/host.css', 'utf8')
+  for (const key of ['desk', 'files', 'demo', 'restart']) {
+    expect(frame).toContain(`row('${key}',`)
+  }
+  expect(frame).not.toContain("row('native',")
+  expect(frame).not.toContain("case 'native':")
+  expect(frame + host).not.toContain('data-dd365-original')
+  for (const words of Object.values(dd365Texts)) {
+    expect(words).not.toHaveProperty('native')
+    expect(words).not.toHaveProperty('nativeOff')
+    expect(words.error).not.toMatch(/原有工具|original toolbar/i)
+  }
+})
+
+it('keeps the compact tutorial clear of the answer and its paired controls', async () => {
+  const { placeGuide } = await import('../lesson/room/tour-position')
+  const view = { x: 0, y: 0, width: 620, height: 415, right: 620, bottom: 415 }
+  const box = (l: number, t: number, w: number, h: number) =>
+    ({ l, t, r: l + w, b: t + h, cx: l + w / 2, cy: t + h / 2 })
+  const slider = box(90, 306, 440, 44)
+  const short = {width: 600, height: 93}
+  const above = placeGuide(view, slider, short)
+  expect(above.y + short.height).toBeLessThan(slider.t)
+  const source = box(439, 125, 166, 92)
+  const outline = box(117, 215, 159, 53)
+  const preview = placeGuide(view, source, {width: 348, height: 180}, [outline])
+  expect(preview.x + 348).toBeLessThan(source.l)
+  expect(preview.y + 180).toBeLessThan(outline.t)
+  const phone = {x: 0, y: 130, width: 320, height: 340, right: 320, bottom: 470}
+  const limited = placeGuide(phone, box(6, 128, 306, 410), {width: 300, height: 175})
+  expect(limited.x).toBeGreaterThanOrEqual(0)
+  expect(limited.y).toBeGreaterThanOrEqual(130)
+  expect(limited.y + 175).toBeLessThanOrEqual(phone.bottom)
+})

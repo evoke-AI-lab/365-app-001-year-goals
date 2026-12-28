@@ -11,7 +11,7 @@ import { photoWindow } from './goal-path.js'
 import { sticker, readySheets } from './sticker-book.js'
 import { ratios } from './intent.js'
 import { clamp } from './dom.js'
-import { pad, brush, photoOf, cover, fitText, box, wrap, face } from './local-studio.js'
+import { pad, brush, photoOf, cover, fitText, box, wrap, linesOf, face } from './local-studio.js'
 let art = []
 const pictures = new Map(),
   graphic = new Map(),
@@ -271,24 +271,34 @@ function title(s, g, h) {
     // A hand-drawn highlight follows the measured number, even after editing.
     const prev = pad(1),
       dummy = brush(prev)
-    // Measure using the active font. A slightly smaller heading can prevent a
-    // single trailing Han character without disturbing a deliberate line break.
+    // Measure once for both the number highlight and the actual paint pass.
+    // Keep manual breaks. Try a smaller title before rebalancing the final line.
     const measure = (px) => wrap(dummy, gt, padL, top, 930, maxH, px, 820, face, 1.21)
+    const orphan = (lines) => lines.length > 1 && /^\p{Script=Han}[，。！？]?$/u.test(lines.at(-1))
     let q = measure(size)
-    if (!gt.includes('\n') && q.lines.length > 1 && /^\p{Script=Han}$/u.test(q.lines.at(-1))) {
-      const limit = Math.ceil(q.px * 0.88)
-      for (let px = q.px - 1; px >= limit; px--) {
+    if (!gt.includes('\n') && orphan(q.lines)) {
+      const min = Math.ceil(q.px * 0.79)
+      for (let px = q.px - 1; px >= min; px--) {
         const next = measure(px)
-        if (next.lines.length < q.lines.length || [...next.lines.at(-1)].length > 1) {
+        if (!orphan(next.lines)) {
           q = next
           break
         }
       }
-      q = measure(q.px)
+      if (orphan(q.lines)) {
+        dummy.font = '820 ' + q.px + 'px ' + face
+        for (const width of [705, 790, 855]) {
+          const lines = linesOf(dummy, gt, width)
+          if (lines.length === q.lines.length && !orphan(lines)) {
+            q.lines = lines
+            break
+          }
+        }
+      }
     }
+    g.font = dummy.font
     const j = q.lines.findIndex((l) => /\d+/.test(l))
     if (j >= 0) {
-      g.font = dummy.font
       const m = q.lines[j].match(/\d+/)
       const x = padL + g.measureText(q.lines[j].slice(0, m.index)).width - 5,
         y = top + q.px * (1.21 * j + 1.015),
@@ -301,7 +311,9 @@ function title(s, g, h) {
       g.quadraticCurveTo(x + w * 0.54, y - q.px * 0.079, x + w, y - q.px * 0.025)
       g.stroke()
     }
-    wrap(g, gt, padL, top, 930, maxH, q.px, 820, face, 1.21)
+    g.textAlign = 'left'
+    g.textBaseline = 'middle'
+    q.lines.forEach((line, i) => g.fillText(line, padL, top + (i + 0.5) * q.px * 1.21, 930))
   }
   if (st) {
     const top = t + gap * 0.557

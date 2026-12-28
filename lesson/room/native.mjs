@@ -1,3 +1,15 @@
+// A shortcut on a toolbar button belongs to the open activity. Keep browser
+// shortcuts, composition, text editing and the teaching drawer independent.
+export function historyKey(e) {
+  if (e.defaultPrevented || e.isComposing || e.altKey || !(e.ctrlKey || e.metaKey)) return null
+  const path = e.composedPath()
+  if (!path.some(n => n?.localName === 'button') ||
+      path.some(n => typeof n?.matches === 'function' && n.matches('input,textarea,select,[contenteditable]'))) return null
+  const key = e.key.toLowerCase()
+  if (key === 'z') return e.shiftKey ? 'redo' : 'undo'
+  return key === 'y' && e.ctrlKey && !e.metaKey && !e.shiftKey ? 'redo' : null
+}
+
 // Only selectors declared by the author can call the original application. No strings from URLs or files here.
 const keys = { w: 'w', a: 'act', d: 'do', b: 'book', k: 'key', f: 'file' }
 const selector = (op) => (keys[op[0]] && op[1] === ':' ? '[data-' + keys[op[0]] + '="' + op.slice(2) + '"]' : op)

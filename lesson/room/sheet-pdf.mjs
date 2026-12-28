@@ -1,6 +1,4 @@
 // Local A4 fallback for web views that cannot open a system print dialog.
-// A returned worksheet also carries a bounded copy of the visible answers and
-// bilingual prompt as passive ASCII comments. No project or executable PDF objects.
 // The HTML download and system print route retain selectable text.
 const W = 595,
   H = 842,
@@ -9,7 +7,7 @@ const W = 595,
 const dark = '#132940',
   muted = '#38536d'
 
-export function imagePDF(images, record = '') {
+export function imagePDF(images) {
   // Offsets must be byte counts. PDF syntax is ASCII, JPEGs stay binary.
   const offsets = [0],
     chunks = []
@@ -29,12 +27,6 @@ export function imagePDF(images, record = '') {
     add('endobj\n')
   }
   add('%PDF-1.4\n')
-  if (record) {
-    const payload = encodeURIComponent(record)
-    if (payload.length > 32000) throw Error('Response too large')
-    add('%DD365-Response ' + payload.length + '\n')
-    for (let i = 0; i < payload.length; i += 180) add('%' + payload.slice(i, i + 180) + '\n')
-  }
   object(1, '/Type /Catalog /Pages 2 0 R')
   object(
     2,
@@ -103,7 +95,7 @@ export function lines(ctx, value, width) {
   return result
 }
 
-export async function sheetPDF(root, accent, record = '') {
+export async function sheetPDF(root, accent) {
   const logo = root.querySelector('header img'),
     icon = root.querySelector('.name img')
   await Promise.all([logo.decode(), icon.decode()])
@@ -162,25 +154,17 @@ export async function sheetPDF(root, accent, record = '') {
     width = W - margin - left
   try {
     start()
-    const footer = root.querySelector('footer'),
-      svg = footer.querySelector('svg')
-    const footHeight = svg ? 100 : 68
+    const footer = root.querySelector('footer')
+    const footHeight = 68
     const sections = Array.from(root.querySelectorAll('article'), (article) => {
-      const response = article.querySelector('p')
       font(13, true)
       const prompt = lines(g, text(article, 'strong'), width)
       font(11)
-      const answer = response ? lines(g, response.textContent, width) : null
-      return { article, prompt, answer }
+      const guidance = lines(g, text(article, 'p'), width)
+      return { article, prompt, guidance }
     })
-    // Allocate the unused space above the footer to the pupils' writing lines.
-    const textHeight = sections.reduce((n, s) => n + 45 + 18 * s.prompt.length, 0)
-    const gap = Math.min(
-      36,
-      Math.max(21, Math.floor((H - margin - footHeight - y - textHeight) / (sections.length * 3)))
-    )
-    for (const { article, prompt, answer } of sections) {
-      await fit(45 + 18 * prompt.length + (answer ? 5 + 16 * Math.min(answer.length, 12) : gap * 3))
+    for (const { article, prompt, guidance } of sections) {
+      await fit(50 + 18 * prompt.length + 16 * Math.min(guidance.length, 12))
       line()
       y += 13
       font(17, true, accent)
@@ -193,19 +177,12 @@ export async function sheetPDF(root, accent, record = '') {
         g.fillText(row, left, y)
         y += 18
       }
-      if (answer) {
-        y += 5
-        for (const row of answer) {
-          await fit(16)
-          font(11)
-          g.fillText(row, left, y)
-          y += 16
-        }
-      } else {
-        for (let n = 0; n < 3; n++) {
-          y += gap
-          line(left)
-        }
+      y += 5
+      for (const row of guidance) {
+        await fit(16)
+        font(11)
+        g.fillText(row, left, y)
+        y += 16
       }
       y += 16
     }
@@ -241,35 +218,25 @@ export async function sheetPDF(root, accent, record = '') {
     line()
     y += 12
     font(10, true)
-    const qrTop = y
     for (const row of lines(
       g,
       text(footer, 'b') + footer.querySelector('b').nextSibling.textContent,
-      W - 2 * margin - (svg ? 95 : 0)
+      W - 2 * margin
     )) {
       g.fillText(row, margin, y)
       y += 14
     }
     font(10, false, muted)
-    const link = footer.querySelector('a')
     for (const row of lines(
       g,
-      text(footer, 'p') + (link ? '   ' + link.textContent + ' →' : ''),
-      W - 2 * margin - (svg ? 95 : 0)
+      text(footer, 'p'),
+      W - 2 * margin
     )) {
       g.fillText(row, margin, y + 4)
       y += 14
     }
-    if (svg) {
-      // Preserve the QR quiet zone and integer pixel size across both engines.
-      const cells = svg.viewBox.baseVal.width,
-        unit = Math.floor((82 * scale) / cells)
-      g.setTransform(unit, 0, 0, unit, (W - margin) * scale - unit * cells, qrTop * scale)
-      g.fillStyle = dark
-      g.fill(new Path2D(svg.querySelector('path:last-child').getAttribute('d')))
-    }
     await flush()
-    return imagePDF(pages, record)
+    return imagePDF(pages)
   } finally {
     canvas.width = canvas.height = 0
   }

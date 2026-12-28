@@ -1,5 +1,4 @@
-/* A single bar occupies the original header slot. Do not move a canvas, change the subject's layout
-   hierarchy, or show the original and common navigation together by default. */
+/* Keep the subject controls available to the action handlers behind the shared toolbar. */
 body [data-dd365-work] header[data-dd365-v2] > dd365-bar {
   display: block !important;
   position: relative;
@@ -8,10 +7,10 @@ body [data-dd365-work] header[data-dd365-v2] > dd365-bar {
   max-width: 100%;
   flex: 1 0 auto;
 }
-body [data-dd365-work] header[data-dd365-v2]:not([data-dd365-original]) > :not(dd365-bar) {
+body [data-dd365-work] header[data-dd365-v2] > :not(dd365-bar) {
   display: none !important;
 }
-body [data-dd365-work] header[data-dd365-v2]:not([data-dd365-original]) {
+body [data-dd365-work] header[data-dd365-v2] {
   box-sizing: border-box !important;
   padding: 0 !important;
   gap: 0 !important;
@@ -24,11 +23,6 @@ body [data-dd365-work] header[data-dd365-v2]:not([data-dd365-original]) {
   flex-wrap: nowrap !important;
   grid-template-columns: minmax(0, 1fr) !important;
 }
-body [data-dd365-work] header[data-dd365-original] {
-  display: block !important;
-  height: auto !important;
-  max-height: none !important;
-}
 body:has(> dd365-desk[open]) {
   overflow: hidden !important;
 }
@@ -40,26 +34,26 @@ dd365-desk {
   font-family: var(--starling-font);
   background: #fff;
 }
-body [data-dd365-work] #studio > header[data-dd365-v2]:not([data-dd365-original]),
-body [data-dd365-work] #app > header[data-dd365-v2]:not([data-dd365-original]),
-body [data-dd365-work] #top[data-dd365-v2]:not([data-dd365-original]) {
+body [data-dd365-work] #studio > header[data-dd365-v2],
+body [data-dd365-work] #app > header[data-dd365-v2],
+body [data-dd365-work] #top[data-dd365-v2] {
   width: 100% !important;
   max-width: 100% !important;
   margin: 0 auto !important;
 }
-body [data-dd365-work] header[data-dd365-v2]:not([data-dd365-original]):has(+ #workspace) {
+body [data-dd365-work] header[data-dd365-v2]:has(+ #workspace) {
   margin-bottom: 12px !important;
 }
-body [data-dd365-work] #top[data-dd365-v2]:not([data-dd365-original]) {
+body [data-dd365-work] #top[data-dd365-v2] {
   margin-bottom: 10px !important;
 }
-body [data-dd365-work] #w4 header[data-dd365-v2]:not([data-dd365-original]) {
+body [data-dd365-work] #w4 header[data-dd365-v2] {
   margin-bottom: 8px !important;
 }
 @media (max-width: 760px) {
-  body [data-dd365-work] header[data-dd365-v2]:not([data-dd365-original]):has(+ #workspace),
-  body [data-dd365-work] #w4 header[data-dd365-v2]:not([data-dd365-original]),
-  body [data-dd365-work] #top[data-dd365-v2]:not([data-dd365-original]) {
+  body [data-dd365-work] header[data-dd365-v2]:has(+ #workspace),
+  body [data-dd365-work] #w4 header[data-dd365-v2],
+  body [data-dd365-work] #top[data-dd365-v2] {
     margin-bottom: 4px !important;
   }
 }
@@ -89,4 +83,9 @@ body [data-dd365-work] #w4 header[data-dd365-v2]:not([data-dd365-original]) {
   dd365-bar {
     display: none !important;
   }
+}
+
+/* Keep one set of history controls while the shared toolbar is attached. */
+body:not(.gExpand) [data-dd365-work]:has(header[data-dd365-v2='001'] > dd365-bar) .gTop > .gUndo {
+  display: none !important;
 }

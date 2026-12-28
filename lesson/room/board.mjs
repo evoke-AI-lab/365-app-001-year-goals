@@ -1,3 +1,4 @@
+import { markWords } from './ink-anchor.mjs'
 import { glyph } from './glyphs.mjs'
 import { boardKeys } from './boundary.mjs'
 import { clockValue, mins, text } from './model.mjs'
@@ -52,14 +53,25 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
       const parent = target.parentNode
       const label = t[running ? 'pause' : s ? 'start' : 'clearTime']
       if (target.textContent !== clockValue(s)) target.textContent = clockValue(s)
+      const name = clockValue(s) + ' · ' + label
+      if (parent.getAttribute('aria-label') !== name) parent.setAttribute('aria-label', name)
       if (parent.getAttribute('title') !== label) {
         parent.setAttribute('title', label)
-        parent.setAttribute('aria-label', label)
         parent.querySelector('.time-glyph').innerHTML = glyph(running ? 'pause' : 'play')
       }
       parent.classList.toggle('overtime', s === 0)
     }
     notify?.({ position, running, remaining: s, covered })
+  }
+  const anchors = new WeakMap()
+  function alignInk(el) {
+    const layer = el.querySelector('.penLayer')
+    if (!layer || !marks[position].length) return
+    for (const line of marks[position]) {
+      const anchor = anchors.get(line)
+      if (anchor) anchor.parts = anchor.place(layer)
+    }
+    draw()
   }
   function draw() {
     const lines = marks[position]
@@ -67,7 +79,7 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
       const stage = el.querySelector('.penLayer')
       if (!stage) continue
       let svg = ''
-      for (const path of lines) {
+      for (const path of lines.flatMap(line => anchors.get(line)?.parts || [line])) {
         if (path.length === 0) continue
         if (path.length === 1) svg += `<circle cx="${path[0][0]}" cy="${path[0][1]}" r="5" fill="#ffcc55"/>`
         else
@@ -117,10 +129,15 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
       if (id !== e.pointerId) return
       if (!stroke) {
         if (pending) {
-          marks[position].push([pending, point(e)])
+          stroke = [pending, point(e)]
+          marks[position].push(stroke)
           if (marks[position].length > 64) marks[position].shift()
           pending = null
         } else pending = point(e)
+      }
+      if (stroke) {
+        const place = markWords(stage, stroke)
+        if (place) anchors.set(stroke, { place })
       }
       id = -1
       draw()
@@ -163,7 +180,9 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
     if (!fits()) box.classList.add('read-copy')
   }
   function paint() {
-    for (const el of root()) {
+    for (const {root: el, resize} of windows) {
+      const old = el.querySelector('.script')
+      if (old) resize.unobserve(old)
       const focus = el.getRootNode().activeElement?.dataset?.screen
       el.innerHTML = markup()
       const q = (id) => el.querySelector('[data-screen=' + id + ']')
@@ -175,6 +194,13 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
       if (focus && q(focus) && !q(focus).disabled) q(focus).focus({ preventScroll: true })
       setupPen(el)
       fitPrompt(el)
+      const copy = el.querySelector('.script')
+      if (copy) {
+        if (writing || marks[position].length) copy.style.animation = 'none'
+        resize.observe(copy)
+        copy.onscroll = () => alignInk(el)
+        alignInk(el)
+      }
     }
     draw()
     updateTicks()
@@ -274,7 +300,12 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
       if (!e.repeat) act(key)
     }
     const pageHide = () => stop()
-    const resize = new wnd.ResizeObserver(() => fitPrompt(el))
+    // On rotation WebKit can lay out text after the outer frame is resized.
+    // Observe both, but only fit the type when the available space changes.
+    const resize = new wnd.ResizeObserver((entries) => {
+      if (entries.some(entry => entry.target === el)) fitPrompt(el)
+      alignInk(el)
+    })
     windows.push({ root: el, wnd, keys, pageHide, resize })
     resize.observe(el)
     wnd.addEventListener('pagehide', pageHide, { once: true })
