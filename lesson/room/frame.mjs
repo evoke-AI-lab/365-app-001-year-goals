@@ -1,27 +1,12 @@
-import {
-  text,
-  mins,
-  clockValue,
-  readStep,
-  prepTime,
-  pressUrl,
-  card,
-  readCard,
-  lessonAt,
-  classTask,
-  previewURL,
-  maxGroup,
-  mergeCards,
-} from './model.mjs'
-import { nativeFor } from './native.mjs'
-import { entryLocale } from './boundary.mjs'
-import { cardFilename, download, pageHTML, printPreview, teacherNotes } from './records.mjs'
-import { readSubmission, responseBook } from './returns.mjs'
+import { createTour } from './tour.mjs'
+import { text, mins, clockValue, prepTime, lessonAt } from './model.mjs'
+import { historyKey, nativeFor } from './native.mjs'
+import { entryLocale, toolbarKeys } from './boundary.mjs'
+import { download, pageHTML, printPreview, teacherNotes } from './records.mjs'
 import { sheetPDF } from './sheet-pdf.mjs'
 import { boardSession } from './board.mjs'
 import { glyph } from './glyphs.mjs'
 import { graphicsURL, modeFor } from './graphics.mjs'
-import { qrcode } from 'qrcode-generator'
 import { dd365Texts, dd365Lessons } from '../../lib/i18n.ts'
 import { skin, light, night, icon } from './skin.mjs'
 
@@ -29,21 +14,8 @@ const stepKey = ['ask', 'doIt', 'explain']
 const esc = text
 const $ = (root, sel) => root.querySelector(sel)
 const resolveRoute = (root, id) => [...root.querySelectorAll('[data-kit]')].find((b) => b.dataset.kit === id)
-function qrImage(link, label) {
-  if (!link) return ''
-  const q = qrcode(0, 'M')
-  q.addData(link)
-  q.make()
-  const n = q.getModuleCount(),
-    box = n + 8
-  let d = ''
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1Z'
-  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(label)}" viewBox="0 0 ${box} ${box}" width="180" height="180" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${box}v${box}H0z"/><path d="${d}" fill="#101e34"/></svg>`
-}
-
 export function mount(view, spec) {
-  const notebooks = new Map()
+  const localSteps = new Map()
   let a = dd365Lessons[view]
   const stage = document.querySelector('[data-dd365-work]')
   if (!stage || !a || document.querySelector('dd365-desk')) return
@@ -57,44 +29,29 @@ export function mount(view, spec) {
     step = 0,
     panel = '',
     returnFocus = '',
-    raw = false,
     last = '',
     currentNav = [],
     toastClock
-  const entry = readStep(location.search)
-  const firstHash = location.hash.slice(1)
   const rootLesson = dd365Lessons[view]
-  const cardOptions = { withActivity: true },
-    book = responseBook()
-  let responses = [],
-    chosen = [0, 1],
-    pending = null,
-    current = null,
-    pinned = null,
+  let displayed = '',
     currentSource = null,
     currentCode = ''
   const projects = new Map()
-  const unsaved = () => projects.size > 0 || book.dirty()
-  const binding = () => pinned || { lesson: a, activity: classTask(a, step) }
-  const draft = () => {
-    const { lesson, activity } = binding()
-    return book.select(lesson, activity)
-  }
-  const incomingCase = (source, entry = false) => {
-    const hash = entry ? firstHash : location.hash.slice(1)
-    if (source.id === '004') return !entry && document.querySelector('.mIsland[open]') ? 'L01' : hash.toUpperCase()
+  const unsaved = () => projects.size > 0
+  const incomingCase = (source) => {
+    const hash = location.hash.slice(1)
+    if (source.id === '004') return document.querySelector('.mIsland[open]') ? 'L01' : hash.toUpperCase()
     if (source.id === '003')
-      return (!entry && document.querySelector('.blockstage')?.dataset.exercise) || hash.toUpperCase()
+      return (document.querySelector('.blockstage')?.dataset.exercise) || hash.toUpperCase()
     if (source.id === '005')
-      return (entry ? !/^P0[1-3]$/i.test(hash) : document.body.classList.contains('mvEdit'))
+      return document.body.classList.contains('mvEdit')
         ? 'movie'
-        : (!entry && document.querySelector('.pScenes')?.dataset.exercise) || hash.toUpperCase()
+        : (document.querySelector('.pScenes')?.dataset.exercise) || hash.toUpperCase()
     if (source.id === '006') {
       const selector = source.view === 'rain' ? '.terrain[data-exercise]' : '#mapPane[data-exercise]'
-      return (!entry && document.querySelector(selector)?.dataset.exercise) || hash.toUpperCase()
+      return (document.querySelector(selector)?.dataset.exercise) || hash.toUpperCase()
     }
     if (source.id === '007') {
-      if (entry) return hash.toUpperCase()
       if (document.body.classList.contains('examOpen'))
         return (
           document.querySelector('#examLab')?.dataset.exercise ||
@@ -131,20 +88,23 @@ export function mount(view, spec) {
     review || location.protocol === 'file:'
       ? new URL(location.pathname + (a.start.includes('#') ? '#' + a.start.split('#')[1] : ''), location.href).href
       : location.origin + (base || '/') + a.start
-  const link = () => (review ? '' : pressUrl(location.href, base, a, step))
-  const qr = () => qrImage(link(), t.qr)
+  // Only the local activity and teaching step determine the displayed plan.
+  const planKey = () => JSON.stringify([a.view, currentCode, step, duration, lang])
   const modeClass = a.dark ? 'dark' : 'light'
   const short = matchMedia('(max-width: 760px) and (max-height: 670px), (max-width: 580px) and (max-height: 740px)')
   const style = `<style>${skin}</style>`
   rail.innerHTML = style + '<div class="strip ' + modeClass + '"></div>'
   root.innerHTML =
     style +
-    `<dialog id="desk" class="drawer" aria-labelledby="dd365-dialog-title"></dialog><aside class="workReceipt" hidden role="status"></aside><div class="toast" hidden role="status" aria-live="polite"></div><input type="file" hidden class="reader">`
+    `<dialog id="desk" class="drawer" aria-labelledby="dd365-dialog-title"></dialog><aside class="workReceipt" hidden role="status"></aside><div class="toast" hidden role="status" aria-live="polite"></div>`
   const box = $(root, 'dialog'),
-    toast = $(root, '.toast'),
-    reader = $(root, 'input')
-  // Safari may suffix an otherwise valid download. Validate the bounded
-  // contents instead of filtering by the extension in the system chooser.
+    toast = $(root, '.toast')
+  const tour = createTour({
+    root, rail, box,
+    language: () => lang,
+    nav: () => currentNav,
+    presenting: () => Boolean(cast && !other),
+  })
   const receipt = $(root, '.workReceipt')
   const projectName = (channel) =>
     a.id === '005'
@@ -179,11 +139,6 @@ export function mount(view, spec) {
     paintReceipt()
     schedule()
   })
-  window.addEventListener('beforeunload', (e) => {
-    if (!book.dirty()) return
-    e.preventDefault()
-    e.returnValue = true
-  })
   const bar = $(rail, '.strip')
   for (const el of [host, overlay]) {
     el.style.setProperty('--day', a.accent)
@@ -202,6 +157,15 @@ export function mount(view, spec) {
   }
   function hide() {
     endPrint()
+    if (panel === 'invalidTask') {
+      try {
+        const url = new URL(location.href)
+        if (url.hash && !spec.validQuestionCode(url.hash.slice(1))) {
+          url.hash = ''
+          history.replaceState(history.state, '', url)
+        }
+      } catch { /* A file viewer can restrict history changes. */ }
+    }
     const which = returnFocus
     if (box.open) box.close()
     overlay.removeAttribute('open')
@@ -219,7 +183,7 @@ export function mount(view, spec) {
     return (key.files || []).filter((r) => native.has(r.action))
   }
   // Only a subject's own bounded numeric decoder can promote a custom exercise.
-  // Never reuse an arbitrary URL, a pupil's text, a photo or a private workbook.
+  // The local lesson follows only the exercise currently on screen.
   function resolveLesson(source, code) {
     const custom = spec.activity?.(code)
     if (!custom || custom.code !== code || !/^[-A-Za-z0-9]{1,25}$/.test(code)) return lessonAt(source, code)
@@ -239,26 +203,36 @@ export function mount(view, spec) {
       next.ask = { 'zh-HK': custom.data + '。' + next.ask['zh-HK'], en: custom.data + '. ' + next.ask.en }
     return next
   }
+  // Only visible teacher tools follow a change of exercise. Repaint once per
+  // transition, keep the same step and restore focus and scroll position.
+  function refreshOpen() {
+    if (!box.open || !['plan', 'lab', 'printing'].includes(panel) || displayed === planKey()) return
+    const key = root.activeElement?.dataset.kit || ''
+    const y = $(box, '.body')?.scrollTop || 0
+    if (panel === 'printing') printPage()
+    else if (panel === 'lab') lab()
+    else teacher(key, true)
+    if (key) resolveRoute(box, key)?.focus({ preventScroll: true })
+    if ($(box, '.body')) $(box, '.body').scrollTop = y
+  }
+
   function sync() {
+    tour.schedule()
+    bar.lang = lang
     const source = rootLesson.rain && document.body.classList.contains('rain') ? rootLesson.rain : rootLesson
     const code = incomingCase(source)
-    // Hold the board's case while presenting. A pupil's open response is
-    // always bound to its own case, even when another window changes steps.
+    // Keep the projected example steady during a demonstration.
     if (!cast && (currentSource !== source || code !== currentCode)) {
       const next = resolveLesson(source, code)
       if (a.view !== next.view) {
-        notebooks.set(a.view, { responses, chosen, step })
-        readToken++
-        pending = null
-        const prior = notebooks.get(next.view)
-        responses = prior?.responses ?? []
-        chosen = prior?.chosen ?? [0, 1]
-        step = prior?.step ?? 0
+        localSteps.set(a.view, step)
+        if (!['plan', 'lab', 'printing'].includes(panel)) step = localSteps.get(next.view) ?? 0
       }
       currentSource = source
       currentCode = code
       a = next
       last = ''
+      refreshOpen()
     }
     const cfg = native.current()
     const head = [...stage.querySelectorAll(cfg.head)].find((x) => !x.closest('[hidden]'))
@@ -268,7 +242,6 @@ export function mount(view, spec) {
       head.append(host)
       head.setAttribute(attr, a.id)
     }
-    head.toggleAttribute('data-dd365-original', raw)
     const nav = native.tabs(cfg)
     const canUndo = native.has(cfg.undo),
       undoEnabled = native.can(cfg.undo),
@@ -278,49 +251,43 @@ export function mount(view, spec) {
       if (a.id === '012' && document.body.dataset.view === 'live' && item.route.includes('nav:editor'))
         item.active = false
     }
-    const key = JSON.stringify([
-      lang,
-      nav,
-      canUndo,
-      undoEnabled,
-      redo,
-      raw,
-      !!other,
-      short.matches,
-      unsaved(),
-      !!pinned,
-    ])
-    if (key === last) return
+    const dirty = unsaved()
+    const fileLabel = t.files + (dirty ? ' · ' + t.stillWorking : '')
+    // Preserve focus and scroll position when the first edit enables Undo.
+    // Replacing the whole header can shift a short WebKit window by a full row.
+    const key = JSON.stringify([lang, nav, canUndo, !!other, short.matches])
+    if (key === last) {
+      if (canUndo) resolveRoute(rail, 'undo').disabled = !undoEnabled
+      resolveRoute(rail, 'redo').hidden = !redo
+      const files = resolveRoute(rail, 'files')
+      files.classList.toggle('needsSave', dirty)
+      if (files.title !== fileLabel) {
+        files.title = fileLabel
+        files.setAttribute('aria-label', fileLabel)
+      }
+      return
+    }
     last = key
     const focussed = rail.activeElement?.dataset.kit
     currentNav = nav
     const undo = canUndo
       ? ib('undo', t.undo, 'undo', '', undoEnabled ? '' : 'disabled')
       : ib('restart', t.restart, 'again')
-    const hasLab = a.type === 'lab' && !pinned
-    const quickLabel = hasLab ? t.lab : t.quick
-    const quick =
-      a.type || pinned
-        ? button(
-            hasLab ? 'lab' : 'quickReply',
-            quickLabel,
-            'card',
-            'quick',
-            'title="' + quickLabel + '" aria-label="' + quickLabel + '"'
-          )
-        : ''
-    const fileLabel = t.files + (unsaved() ? ' · ' + t.stillWorking : '')
-    const control = `<div role="group" class="global" aria-label="${t.common}">${undo}${redo ? ib('redo', t.redo, 'redo', 'redo') : ''}${quick}${button('files', t.files, 'file', 'tool' + (unsaved() ? ' needsSave' : ''), 'aria-haspopup="dialog" title="' + fileLabel + '" aria-label="' + fileLabel + '"')}${button('desk', other ? t.status : t.desk, 'teach', 'tool teacher', 'aria-haspopup="dialog" title="' + t.desk + '" aria-label="' + t.desk + '"')}<button type="button" data-kit="language" title="${t.lang}" aria-label="${t.lang}" class="lang">${t.language}</button></div>`
+    const quick = a.type === 'lab'
+      ? button('lab', t.lab, 'card', 'quick', 'aria-haspopup="dialog" title="' + t.lab + '" aria-label="' + t.lab + '"')
+      : ''
+    const control = `<div role="group" class="global" aria-label="${t.common}">${undo}${ib('redo', t.redo, 'redo', 'redo', redo ? '' : 'hidden')}${quick}${button('files', t.files, 'file', 'tool' + (dirty ? ' needsSave' : ''), 'aria-haspopup="dialog" title="' + fileLabel + '" aria-label="' + fileLabel + '"')}${button('tour', t.tutorial, 'tour', 'tool teacher tourButton', 'aria-haspopup="dialog" aria-pressed="false" title="' + esc(t.tutorial) + '" aria-label="' + esc(t.tutorial) + '"')}<button type="button" data-kit="language" title="${t.lang}" aria-label="${t.language} · ${t.lang}" class="lang">${t.language}</button></div>`
     bar.innerHTML = `<div class="line ${nav.length ? '' : 'noStageNav'}" data-count="${nav.length}">
-   <div class="lockup">${review ? `<a class="logolink" href="../../index.html#day-${a.id}" target="_blank" rel="noopener noreferrer" aria-label="${t.back}">${mark(a.dark)}</a>` : `<span class="logolink">${mark(a.dark)}</span>`}
-    <button type="button" class="name" data-kit="about" aria-label="${t.about} · ${caption(a.title)}" aria-haspopup="dialog">${img()}<span><small>${a.day} <i></i> ${caption(a.subject)}</small><b>${caption(a.title)}</b></span>${glyph('down', 15)}</button></div>
+   <div class="lockup">${review ? `<a class="logolink" href="../../index.html#day-${a.day}" target="_blank" rel="noopener noreferrer" aria-label="${t.back}">${mark(a.dark)}</a>` : `<span class="logolink">${mark(a.dark)}</span>`}
+    <button type="button" class="name" data-kit="about" title="${t.about}" aria-description="${t.about}" aria-haspopup="dialog">${img()}<span><small>${a.day} <i></i> ${caption(a.subject)}</small><b>${caption(a.title)}</b></span>${glyph('down', 15)}</button></div>
    ${nav.length ? `<nav aria-label="${t.actions}">${nav.map((n, i) => `<button type="button" data-kit="subject.${i}" ${n.active ? 'aria-pressed="true"' : ''} ${n.disabled ? 'disabled' : ''} title="${esc(n.label)}" aria-label="${esc(n.label)}">${n.sound ? glyph('sound') : esc(n.label)}</button>`).join('')}</nav>` : ''}${control}</div>`
     if (short.matches && nav.length && !(['004', '005'].includes(a.id) && innerHeight >= 500)) {
       $(bar, 'nav').hidden = true
       const name = $(bar, '.name')
       name.classList.add('opensMenu')
       name.querySelector('small').textContent = a.day + '　/　' + t.actions
-      name.setAttribute('aria-label', t.actions + ' · ' + a.title[lang])
+      name.title = t.actions
+      name.setAttribute('aria-description', t.actions)
     }
     if (focussed) resolveRoute(rail, focussed)?.focus({ preventScroll: true })
   }
@@ -360,10 +327,16 @@ export function mount(view, spec) {
   })
   watch.observe(document.body, { attributes: true, attributeFilter: ['class'] })
   document.addEventListener('click', schedule, true)
-  window.addEventListener('hashchange', schedule)
+  window.addEventListener('hashchange', (event) => {
+    if (event.newURL && event.newURL !== location.href) return
+    schedule()
+    warnInvalidCode()
+  })
+  window.addEventListener('pageshow', schedule)
   short.addEventListener('change', schedule)
   function present(title, body, type = '', focus = '', preserve = false) {
     endPrint()
+    displayed = planKey()
     box.removeAttribute('aria-label')
     const y = preserve ? $(box, '.body')?.scrollTop || 0 : 0
     box.className = 'drawer ' + type
@@ -383,7 +356,6 @@ export function mount(view, spec) {
   const foot = (x) => `<div class="foot">${x}</div>`
   const hint = (s, ico = 'info') => `<div class="hint">${glyph(ico, 17)}<span>${esc(s)}</span></div>`
   const title = (s) => `<h3>${esc(s)}</h3>`
-  const spacer = () => '<div class="space"></div>'
   const tags = () => `<div class="tags">${dots(t['team' + a.team])}${dots(caption(a.subject), true)}</div>`
   function showFiles() {
     panel = 'files'
@@ -405,7 +377,6 @@ export function mount(view, spec) {
           ? 'practice'
           : 'project'
     const otherStudio = a.id === '005' && (channel === 'movie' ? 'project' : 'movie')
-    const drafts = book.unsaved()
     present(
       t.filesTitle,
       main(
@@ -436,21 +407,6 @@ export function mount(view, spec) {
               tools
                 .filter((file) => !canSave || a.id !== '001' || !cfg.save.startsWith(file.action + '>'))
                 .map((file) => row('output.' + tools.indexOf(file), file.caption[lang], 'image'))
-                .join('')
-            : '') +
-          title(t.solo) +
-          row('card', t.card, 'card', t.cardHint, 'promote') +
-          (drafts.length
-            ? title(t.drafts) +
-              drafts
-                .map((d, i) =>
-                  row(
-                    'draft.' + i,
-                    d.activity.code + ' · ' + t['step' + (d.activity.step - 1)],
-                    'card',
-                    d.activity.prompt[lang]
-                  )
-                )
                 .join('')
             : '') +
           (native.can(cfg.redo) ? row('redo', t.redo, 'redo') : '') +
@@ -489,11 +445,10 @@ export function mount(view, spec) {
       main(
         shortcuts +
           `<div class="identity">${tags()}<h3>${caption(a.ask)}</h3><p>${caption(a.expect)}</p></div>` +
-          row('desk', t.room, 'teach') +
+          row('desk', t.room, 'teach', other ? t.status : t.planForTeachers) +
           row('files', t.filesTitle, 'file') +
           (native.has(native.current().demo) ? row('demo', t.demo, 'expand', t.showWorkHint) : '') +
           row('restart', t.restart, 'again') +
-          row('native', raw ? t.nativeOff : t.native, 'grid') +
           alternative() +
           hint(t.shortcuts)
       ),
@@ -513,41 +468,11 @@ export function mount(view, spec) {
       'compact'
     )
   }
-  function promptBlock(n, wording = a[stepKey[n]], css = 'prompt') {
-    return `<div class="${css}"><span>0${n + 1}　${t['step' + n]}</span><strong>${caption(wording)}</strong></div>`
-  }
-  function preset(withScope = true, lesson = a) {
-    if (!lesson.topic) return ''
-    const category = t['type' + lesson.type[0].toUpperCase() + lesson.type.slice(1)]
-    return (
-      '<div class="preset"><b>' +
-      esc(category + '　/　' + lesson.code + '　' + lesson.topic[lang]) +
-      '</b>' +
-      (withScope ? (lesson.numeric ? t.numberScope : t.presetScope) : '') +
-      '</div>'
-    )
-  }
-  function assigned(preview = false) {
-    panel = preview ? 'join' : 'task'
-    const target = preview ? classTask(a, step) : binding().activity
-    present(
-      t.question,
-      main(
-        tags() +
-          preset(false, preview ? a : binding().lesson) +
-          promptBlock(target.step - 1, target.prompt) +
-          hint(t.taskHint, 'card')
-      ) +
-        foot(
-          button(
-            preview ? 'tab.send' : 'close',
-            preview ? t.manual : t.openTask,
-            preview ? 'back' : 'play',
-            'primary wide'
-          )
-        ),
-      'task'
-    )
+  function preset(withScope = true) {
+    if (!a.topic) return ''
+    const category = t['type' + a.type[0].toUpperCase() + a.type.slice(1)]
+    const heading = [category, a.topic[lang]].join('　/　')
+    return '<div class="preset"><b>' + esc(heading) + '</b>' + (withScope ? esc(t.localHint) : '') + '</div>'
   }
   function lab() {
     panel = 'lab'
@@ -578,14 +503,8 @@ export function mount(view, spec) {
           (a.id === '007' && /^F0[1-5](?:-|$)/.test(a.code) && native.has('w:mathCompare')
             ? row('runTrial', t.overlayTrial, 'play')
             : '') +
-          hint(t.privateReturn, 'lock')
-      ) +
-        foot(
-          '<div class="pair">' +
-            button('close', t.startHere, 'play', 'soft') +
-            button('card', t.labWrite, 'card', 'primary') +
-            '</div>'
-        ),
+          hint(t.exploreHint, 'info')
+      ) + foot(button('close', t.startHere, 'play', 'primary wide')),
       'teacherPane'
     )
   }
@@ -599,157 +518,43 @@ export function mount(view, spec) {
    <details><summary>${t.more}${glyph('down', 18)}</summary><p><b>${t.check}</b>　${caption(a.limit)}</p>${native.has(native.current().guide) ? row('guide', t.nativeGuide, 'book') : ''}${native.has(native.current().demo) ? row('demo', t.demo, 'expand', t.showWorkHint) : ''}${hint(t.shortcuts, 'info')}</details>
    ${hint(t.presentHint, 'board')}`
   }
-  function send() {
-    const url = link()
-    return (
-      title(t.choose) +
-      `<div class="seg stages">${stepKey.map((_, i) => button('pick.' + i, t['step' + i], '', '', 'aria-pressed="' + (step === i) + '"')).join('')}</div>${promptBlock(step)}
-   ${url ? `<div class="qr">${qr()}<p>${t.assignBody}</p><input aria-label="${t.link}" readonly value="${esc(url)}">${button('link', t.link, 'copy', 'soft wide')}</div>${hint(t.noState, 'lock')}` : hint(t.noLink, 'info')}
-   ${hint(t.assignmentNote, 'teach')}${row('join', t.join, 'eye')}${review && previewURL(location.href, a, step) ? '<a class="soft wide" data-local-task target="_blank" rel="noopener noreferrer" href="' + esc(previewURL(location.href, a, step)) + '">' + glyph('second') + t.tryLocal + '</a>' : ''}${row('sheet', t.handout, 'save')}${row('printSheet', t.print, 'print')}`
-    )
-  }
-  function reviewedAnswers(entry) {
-    const { activity } = entry
-    const values = entry.answers ?? entry
-    let heading = ''
-    if (cardOptions.withActivity) {
-      heading = activity
-        ? promptBlock(activity.step - 1, activity.prompt, 'responsePrompt').replace(
-            '<span>',
-            '<span>' + esc(activity.code || '') + '　'
-          )
-        : `<div class="responsePrompt">${t.unrecordedPrompt}</div>`
-    }
-    return (
-      heading + values.map((item, h) => `<div><b>${t['a' + h]}</b><p>${text(item || t.blank)}</p></div>`).join('')
-    )
-  }
-  function reviewCards() {
-    const guidance = hint(t.accepts, 'lock')
-    if (!responses.length)
-      return `<div class="empty"><div class="stack">${[1, 2, 3].map(() => `<i>${glyph('card', 52)}</i>`).join('')}</div><h3>${cardOptions.withActivity ? t.reviewStudents : t.reviewTitle}</h3><p>${t.how}</p>${button('import', t.collect, 'open', 'primary')}${guidance}</div>`
-    return `<div class="summary"><b>${t.loaded} · ${responses.length}</b>${responses.length < maxGroup ? button('import', t.moreCards, 'open', 'soft') : ''}</div>
-    ${responses.length > 1 || !cardOptions.withActivity ? '<p>' + t.side + '</p>' : ''}<div class="compare">${chosen
-      .slice(0, Math.min(responses.length, 2))
-      .map(
-        (
-          i,
-          j
-        ) => `<section><select data-side="${j}" aria-label="${t.response} ${j + 1}">${responses.map((_, k) => `<option value="${k}" ${i === k ? 'selected' : ''}>${t.response} ${k + 1}</option>`).join('')}</select>
-    ${reviewedAnswers(responses[i])}</section>`
-      )
-      .join('')}</div>${guidance}${button('clearAsk', t.clearGroup, 'trash', 'quiet danger')}`
-  }
   function boardButtons() {
     return other
       ? `<div class="casting"><div><b>${t.status}</b> <span class="now"></span>${ib('focus', t.focus, 'second', 'quiet')}${button('moveHere', t.moveHere, 'board', 'soft', 'title="' + t.moveHint + '"')}</div><div class="boardKeys">${ib('remote.prev', t.prev, 'back')}${ib('remote.next', t.next, 'go')}${ib('remote.timer', t.start, 'play')}${ib('remote.hide', t.hide, 'hide')}${button('remote.stop', t.end, 'x', 'soft')}</div></div>`
       : `<div class="boardButtons">${button('other', t.second, 'second', 'soft')}${button('board', t.board, 'board', 'primary', 'title="' + t.boardNow + '"')}</div>`
   }
-  function teacher(tab = 'plan', focus = '', preserve = false) {
-    panel = tab
-    const nav = `<div class="tabs" role="group" aria-label="${t.room}">${['plan', 'send', 'review'].map((k, i) => button('tab.' + k, t[k], ['book', 'assign', 'compare'][i], '', 'aria-pressed="' + (tab === k) + '"')).join('')}</div>`
-    const content = tab === 'plan' ? preset() + prep() : tab === 'send' ? preset() + send() : reviewCards()
-    present(
-      t.room,
-      nav + main(content) + (tab === 'review' && !other ? '' : foot(boardButtons())),
-      tab === 'review' && responses.length ? 'has-cards' : 'teacherPane',
-      focus,
-      preserve
-    )
+  function teacher(focus = '', preserve = false) {
+    panel = 'plan'
+    present(t.room, main(preset() + prep()) + foot(boardButtons()), 'teacherPane', focus, preserve)
     if (other && mirror) showRemote(mirror)
   }
 
-  function confirmation() {
-    const need = !!current.receipt
-    return (
-      '<section class="confirmResponse" ' +
-      (need ? '' : 'hidden') +
-      ' role="status"><p>' +
-      t.checkResponse +
-      '</p>' +
-      button('confirmPDF', t.confirmPdf, 'ok', 'soft wide') +
-      '</section>'
-    )
-  }
-  function response(focus = '', d = draft()) {
-    current = d
-    panel = 'card'
-    const { activity, answers } = d
-    const measured = observed(activity)
-    const input = (x, i) => `<label><span><b>${t['a' + i]}</b><small data-count="${i}">${x.length}/240</small></span>
-     <textarea rows="${i ? 2 : 3}" maxlength="240" autocomplete="off" spellcheck="false" data-answer="${i}" placeholder="${t['ph' + i]}">${esc(x)}</textarea></label>`
-    present(
-      t.card,
-      main(`<div class="answerStep">${esc(activity.code)}　·　${t['step' + (activity.step - 1)]} <b class="answerDirty" ${book.modified(d) ? '' : 'hidden'}>${t.stillWorking}</b></div>
-    <div class="cardIntro">${caption(activity.prompt)}</div>${d !== draft() ? hint(t.typedTask) : ''}
-    <div class="form">${input(answers[0], 0)}
-    ${measured && !answers[2].includes(measured) ? row('reading', t.useReading, 'go', measured) : ''}
-    <details ${answers[1] || answers[2] ? 'open' : ''}><summary>${t.moreEvidence} · ${t.optional}${glyph('down', 16)}</summary>${input(answers[1], 1)}${input(answers[2], 2)}</details></div>
-    ${hint(t.safe + ' ' + t.tip, 'lock')}<p class="note">${t.workCard}</p>${button('openCard', t.openCard, 'open', 'quiet')}`) +
-        foot(
-          confirmation() +
-            `<div class="pair">${button('printCard', t.printCard, 'print', 'soft')}${button('saveCard', t.downloadCard, 'save', 'primary')}</div>`
-        ),
-      'respond',
-      focus
-    )
-  }
-  const filename = (lesson = a) => `DD365-${lesson.day}${lesson.view === 'main' ? '' : '-' + lesson.view}`
-  function buildSheet(isCard, plan = false) {
-    const lesson = isCard ? current.lesson : a
-    return pageHTML({
-      a: lesson,
-      lang,
-      t,
-      index: isCard ? current.activity.step - 1 : step,
-      icon,
-      brand: light,
-      answers: isCard ? current.answers : null,
-      activity: isCard ? current.activity : null,
-      plan: plan ? mins(duration) : null,
-      qr: isCard || plan ? '' : qr(),
-      link: isCard || plan ? '' : link(),
-    })
-  }
   function endPrint() {
     printing?.close()
     printing = null
   }
-  function printPage(isCard, plan = false) {
-    const html = buildSheet(isCard, plan)
+  function printPage() {
+    const html = pageHTML({ a, lang, t, icon, brand: light, plan: mins(duration) })
     panel = 'printing'
     present(
       t.previewTitle,
-      main(
-        '<div class="printNote">' +
-          hint(isCard ? t.workCard : t.printHint) +
-          button('savePrint', t.saveHTML, 'save', 'quiet') +
-          '</div><dd365-paper></dd365-paper>'
-      ) +
-        foot(
-          button('printBack', t.printBack, 'back', 'quiet') +
-            button('printAgain', t.systemPrint, 'print', 'soft') +
-            button('savePDF', t.savePDF, 'save', 'primary')
-        ),
-      'printPane',
-      'printBack'
+      main('<div class="printNote">' + hint(t.printHint) + button('savePrint', t.saveHTML, 'save', 'quiet') +
+        '</div><dd365-paper></dd365-paper>') +
+        foot(button('printBack', t.printBack, 'back', 'quiet') + button('printAgain', t.systemPrint, 'print', 'soft') +
+          button('savePDF', t.savePDF, 'save', 'primary')),
+      'printPane', 'printBack'
     )
-    const print = printPreview($(box, 'dd365-paper'), html, () => tell(t.noPrint))
-    printing = { ...print, isCard, plan, html }
+    const preview = printPreview($(box, 'dd365-paper'), html, () => tell(t.noPrint))
+    printing = { ...preview, html, name: 'DD365-' + a.day + '-teacher-' + duration + 'min' }
   }
   async function savePDF(b) {
     const shot = printing
     if (!shot || b.disabled) return
-    if (shot.isCard) return saveCard(b, shot)
     b.disabled = true
     try {
-      const pdf = await sheetPDF(shot.paper, a.accent)
+      const pdf = await sheetPDF(shot.paper, a.accent, lang)
       if (printing !== shot) return
-      download(
-        filename() + '-' + (a.code || a.view) + (shot.plan ? '-teacher-' + duration + 'min' : '-lesson') + '.pdf',
-        pdf,
-        'application/pdf'
-      )
+      download(shot.name + '.pdf', pdf, 'application/pdf')
       tell(t.ready)
     } catch {
       if (printing === shot) tell(t.pdfError)
@@ -757,151 +562,15 @@ export function mount(view, spec) {
       b.disabled = false
     }
   }
-  async function saveCard(b, shot = null) {
-    if (b.disabled) return
-    const d = current,
-      revision = d.revision
-    if (!d.answers.some((x) => x.trim())) return tell(t.nothing)
-    const data = card(d.lesson, d.answers, d.activity)
-    try {
-      readCard(d.lesson, data)
-    } catch {
-      return tell(t.wrong)
-    }
-    b.disabled = true
-    try {
-      let paper = shot?.paper
-      if (!paper) {
-        // Detached, app-authored markup only. The actual submission and preview share one renderer.
-        const doc = new DOMParser().parseFromString(buildSheet(true), 'text/html')
-        paper = document.createElement('article')
-        paper.append(...Array.from(doc.body.children, (child) => document.importNode(child, true)))
-      }
-      const pdf = await sheetPDF(paper, d.lesson.accent, data)
-      if (current !== d || !b.isConnected || !box.open || (shot && printing !== shot)) return
-      if (revision !== d.revision) return tell(t.checkEdit)
-      const name = cardFilename(filename(d.lesson) + '-' + d.activity.code + '-' + d.activity.step, true).replace(
-        /\.dd365card$/,
-        '.pdf'
-      )
-      download(name, pdf, 'application/pdf')
-      book.request(d, revision)
-      if (shot) response('confirmPDF', d)
-      else {
-        $(box, '.confirmResponse').hidden = false
-        resolveRoute(box, 'confirmPDF').focus({ preventScroll: true })
-      }
-    } catch {
-      tell(t.pdfError)
-    } finally {
-      b.disabled = false
-    }
-  }
-  function openPending() {
-    const { target, answers } = pending
-    book.restore(target, answers)
-    if (!pinned && !other && a.code === target.activity.code) step = target.activity.step - 1
-    pending = null
-    response('', target)
-    schedule()
-    tell(t.opened)
-  }
-  const choose = (multi) => {
-    reader.multiple = multi
-    reader.value = ''
-    reader.click()
-  }
-  let readToken = 0
-  function observed(activity) {
-    if (a.id !== '006' || a.code !== activity.code) return ''
-    const site = document.querySelector(a.view === 'rain' ? '.terrain[data-exercise]' : '#mapPane[data-exercise]')
-    return site?.dataset.exercise === activity.code ? site.dataset.observation || '' : ''
-  }
-  function addObservation(target, text) {
-    if (typeof text !== 'string' || text.length > 240 || !text.trim()) return
-    // The pupil initiated this transfer. Never overwrite their own wording.
-    const existing = target.answers[2]
-    if (!existing.includes(text)) {
-      const joined = [existing, text].filter(Boolean).join('\n')
-      if (joined.length > 240) return tell(t.evidenceFull)
-      book.edit(target, 2, joined)
-    }
-    response('', target)
-    schedule()
-  }
-  window.addEventListener('dd365:add-evidence', (e) => {
-    const { code, text } = e.detail || {}
-    if (box.open || typeof code !== 'string') return
-    sync()
-    const target = draft()
-    if (
-      target.activity.code !== code &&
-      !(a.id === '007' && /^F0[1-5]$/.test(code) && target.activity.code.startsWith(code + '-'))
-    )
-      return tell(t.outOfStep)
-    addObservation(target, text)
-  })
-  reader.addEventListener('change', async () => {
-    const token = ++readToken
-    const multiple = reader.multiple
-    const files = Array.from(reader.files || [])
-    if (!files.length) return
-    const original = multiple ? a : current.lesson
-    const supplied = await Promise.all(files.slice(0, multiple ? maxGroup : 1).map(readSubmission))
-    reader.value = ''
-    if (token !== readToken || !box.open) return
-    if (multiple) {
-      if (panel !== 'review') return
-      const { list, skipped } = mergeCards(original, responses, supplied, cardOptions)
-      const bad = skipped + files.length - supplied.length
-      responses = list
-      teacher('review')
-      if (bad) tell(t.omit + ' ' + bad + '　' + t.badGroup)
-    } else if (panel === 'card' && current.lesson === original) {
-      try {
-        const incoming = readCard(original, supplied[0], cardOptions)
-        const activity = { code: original.code || original.view, ...(incoming.activity || current.activity) }
-        const lesson = resolveLesson(
-          original.view === 'rain' ? rootLesson.rain || original : rootLesson,
-          activity.code
-        )
-        const target = book.select(lesson, activity)
-        pending = { target, answers: incoming.answers }
-        if (target.answers.some((x) => x.trim()) || target !== current || !incoming.activity) {
-          panel = 'confirm'
-          const message =
-            `<p>${!incoming.activity ? t.legacyPrompt : target !== current ? t.restoreStepHint : t.replaceHint}</p>` +
-            promptBlock(activity.step - 1, activity.prompt)
-          present(
-            t.replace,
-            main(message) +
-              foot(
-                `<div class="pair">${button('resumeResponse', t.cancel, '', 'soft')}${button('replace', t.confirm, 'ok', 'primary')}</div>`
-              ),
-            'compact'
-          )
-        } else openPending()
-      } catch {
-        tell(t.wrong)
-      }
-    }
-  })
 
   function showRemote(state) {
     mirror = state
     if (step !== state.position) {
       step = state.position
-      // The board follows the teacher. Never change the label of an answer in progress.
+      refreshOpen()
     }
     const label = $(box, '.now')
     if (!label) return
-    if (panel === 'send') {
-      const active = resolveRoute(box, 'pick.' + step)
-      if (active?.getAttribute('aria-pressed') !== 'true') {
-        teacher('send', '', true)
-        return
-      }
-    }
     const coaching = $(box, '.coaching')
     if (coaching && a.coach) {
       $(coaching, 'b').textContent = t.coaching + ' · ' + t['step' + step]
@@ -933,7 +602,6 @@ export function mount(view, spec) {
     for (const b of box.querySelectorAll('.chooser button')) b.disabled = true
   }
   function beginBoard(separate) {
-    const old = panel === 'send' ? 'send' : 'plan'
     if (other && !other.closed) {
       other.focus()
       return
@@ -957,8 +625,8 @@ export function mount(view, spec) {
       const wasSeparate = !!other
       other = null
       sync()
-      if (!wasSeparate) teacher(old, (old === 'send' ? 'pick.' : 'step.') + step)
-      else if (['plan', 'send', 'review'].includes(panel)) teacher(panel, '', true)
+      if (!wasSeparate) teacher('step.' + step)
+      else if (panel === 'plan') teacher('', true)
     }
     cast = boardSession({
       a,
@@ -982,7 +650,7 @@ export function mount(view, spec) {
       doc.body.append(el)
       const receiver = el.attachShadow({ mode: 'open' })
       receiver.innerHTML = style + '<div class="receiver"></div>'
-      teacher(old)
+      teacher()
       cast.attach($(receiver, '.receiver'), other)
       tell(t.otherWindow)
       sync()
@@ -1015,6 +683,11 @@ export function mount(view, spec) {
     if (!op && !stage.querySelector('[data-dd365-follow-language]')) tell(t.frameOnly)
   }
   function handle(e) {
+    if (e.currentTarget === root && ['plan', 'printing', 'lab'].includes(panel)) {
+      sync()
+      refreshOpen()
+      if (!e.target.isConnected) return e.preventDefault()
+    }
     const b = e.target.closest('[data-kit]')
     if (!b || b.disabled) return
     e.stopPropagation()
@@ -1035,9 +708,6 @@ export function mount(view, spec) {
       case 'lab':
         lab()
         break
-      case 'reading':
-        if (current) addObservation(current, observed(current.activity))
-        break
       case 'runTrial':
         if (a.id === '007') act('w:mathCompare')
         break
@@ -1046,11 +716,6 @@ export function mount(view, spec) {
         lab()
         resolveRoute(box, k)?.focus()
         break
-      case 'draft': {
-        const d = book.unsaved()[Number(arg)]
-        if (d) response('', d)
-        break
-      }
       case 'defer': {
         const item = projects.get(arg)
         if (item) item.later = true
@@ -1065,11 +730,6 @@ export function mount(view, spec) {
         }
         break
       }
-      case 'native':
-        raw = !raw
-        hide()
-        sync()
-        break
       case 'otherStudio':
         if (a.id === '005') act(document.body.classList.contains('mvEdit') ? '[data-m=toLegacy]' : '[data-m=toMovie]')
         break
@@ -1103,11 +763,12 @@ export function mount(view, spec) {
       case 'output':
         act(options()[Number(arg)]?.action)
         break
-      case 'desk':
-        teacher()
+      case 'tour':
+        tour.start()
         break
-      case 'tab':
-        teacher(arg, k)
+      case 'desk':
+        tour.close(false)
+        teacher()
         break
       case 'close':
         hide()
@@ -1117,39 +778,15 @@ export function mount(view, spec) {
         break
       case 'time':
         duration = Number(arg)
-        teacher('plan', k, true)
+        teacher(k, true)
         break
       case 'step':
         if (other) cast.act(arg)
         else {
           step = Number(arg)
-          teacher('plan', k, true)
+          teacher(k, true)
         }
         break
-      case 'pick':
-        if (other) cast.act(arg)
-        else step = Number(arg)
-        teacher('send', k, true)
-        break
-      case 'join':
-        assigned(true)
-        break
-      case 'link': {
-        const input = $(box, '.qr input')
-        if (!input) return
-        const fallback = () => {
-          input.focus()
-          input.select()
-          tell(t.selectLink)
-        }
-        if (navigator.clipboard?.writeText)
-          navigator.clipboard
-            .writeText(input.value)
-            .then(() => tell(t.copied))
-            .catch(fallback)
-        else fallback()
-        break
-      }
       case 'board':
         beginBoard(false)
         break
@@ -1165,16 +802,8 @@ export function mount(view, spec) {
       case 'focus':
         other?.focus()
         break
-      case 'sheet':
-        download(filename() + '-lesson.html', buildSheet(false), 'text/html;charset=utf-8')
-        tell(t.ready)
-        break
       case 'planPrint':
-        printPage(false, true)
-        break
-      case 'printSheet':
-      case 'printCard':
-        printPage(key === 'printCard')
+        printPage()
         break
       case 'printAgain':
         printing?.request()
@@ -1183,84 +812,13 @@ export function mount(view, spec) {
         savePDF(b)
         break
       case 'savePrint':
-        if (printing)
-          download(
-            filename() + (printing.isCard ? '-response' : '-lesson') + '.html',
-            printing.html,
-            'text/html;charset=utf-8'
-          )
+        if (printing) download(printing.name + '.html', printing.html, 'text/html;charset=utf-8')
         break
       case 'printBack':
-        if (printing?.isCard) response('printCard', current)
-        else if (printing?.plan) teacher('plan', 'planPrint')
-        else teacher('send', 'printSheet')
-        break
-      case 'quickReply':
-      case 'card':
-        pending = null
-        response()
-        break
-      case 'openCard':
-        choose(false)
-        break
-      case 'replace':
-        if (pending) openPending()
-        break
-      case 'saveCard':
-        saveCard(b)
-        break
-      case 'confirmPDF': {
-        if (current && book.confirm(current, current.receipt)) {
-          response('', current)
-          tell(t.returnNotice)
-          schedule()
-        }
-        break
-      }
-      case 'resumeResponse':
-        response('', current)
-        break
-      case 'import':
-        choose(true)
-        break
-      case 'clearAsk':
-        panel = 'clearAsk'
-        present(
-          t.areYouSure,
-          main(`<p>${t.stillThere}</p>`) +
-            foot(
-              `<div class="pair">${button('tab.review', t.cancel, '', 'soft')}${button('clear', t.clear, 'trash', 'warn')}</div>`
-            ),
-          'compact'
-        )
-        break
-      case 'clear':
-        readToken++
-        chosen = [0, 1]
-        responses = []
-        teacher('review')
+        teacher('planPrint')
         break
     }
   }
-  box.addEventListener('input', (e) => {
-    const i = e.target.dataset.answer
-    if (!['0', '1', '2'].includes(i)) return
-    if (panel !== 'card' || !current) return
-    book.edit(current, Number(i), e.target.value.slice(0, 240))
-    $(box, 'small[data-count="' + i + '"]').textContent = current.answers[i].length + '/240'
-    $(box, '.answerDirty').hidden = !book.modified(current)
-    $(box, '.confirmResponse').hidden = !current.receipt
-    schedule()
-  })
-  box.addEventListener('change', (e) => {
-    const i = e.target.dataset.side
-    if (!['0', '1'].includes(i)) return
-    const n = Number(e.target.value)
-    if (chosen[1 - Number(i)] === n) chosen[1 - Number(i)] = chosen[Number(i)]
-    chosen[Number(i)] = n
-    teacher('review', '', true)
-    $(box, '[data-side="' + i + '"]').focus()
-  })
   for (const owner of [rail, root]) {
     owner.addEventListener('click', handle)
     // Subject-specific keyboard and pencil handlers apply to the stage only.
@@ -1288,9 +846,10 @@ export function mount(view, spec) {
     if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom) hide()
   })
   window.addEventListener('pagehide', () => {
+    tour.close(false)
     cast?.stop()
   })
-  document.addEventListener('keydown', (e) => {
+  function projectionKey(e) {
     if (
       e.isComposing ||
       e.repeat ||
@@ -1300,32 +859,55 @@ export function mount(view, spec) {
       document.querySelector('dialog[open]')
     )
       return
-    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'p') {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key.toLowerCase() === 'p' || e.code === 'KeyP')) {
       e.preventDefault()
-      returnFocus = 'desk'
+      returnFocus = 'about'
       teacher()
       beginBoard(false)
     }
+  }
+  toolbarKeys(e => {
+    if (box.open || document.querySelector('dialog[open]')) return
+    const action = historyKey(e)
+    if (!action) return projectionKey(e)
+    if (e.repeat) return e.preventDefault()
+    const route = native.current()[action]
+    if (!native.can(route)) return
+    e.preventDefault()
+    void native.fire(route)
   })
+  document.addEventListener('keydown', projectionKey)
+  // Legacy classroom URLs have no special mode. A valid local example can
+  // still open, without locking a step or asking for any personal details.
+  function warnInvalidCode() {
+    if (!spec.validQuestionCode) return false
+    const code = location.hash.slice(1)
+    if (panel === 'invalidTask') hide()
+    if (!code || spec.validQuestionCode(code)) return false
+    if (box.open) {
+      tell(t.invalidTaskHelp)
+      return true
+    }
+    panel = 'invalidTask'
+    present(t.invalidTask, main(hint(t.invalidTaskHelp)) +
+      foot(button('close', t.exploreInstead, 'play', 'primary wide')), 'compact')
+    return true
+  }
   sync()
-  if (entry >= 0) {
-    step = entry
-    const source =
-      rootLesson.rain &&
-      (/^(?:rain|M018)$/i.test(firstHash) ||
-        Object.hasOwn(rootLesson.rain.choices || {}, firstHash.toUpperCase()) ||
-        document.body.classList.contains('rain'))
-        ? rootLesson.rain
-        : currentSource
-    a = resolveLesson(source, incomingCase(source, true))
-    pinned = { lesson: a, activity: classTask(a, step) }
-    assigned()
-    // A task can open in a background Safari tab. Its first action must
-    // already be Answer even when animation frames have been suspended.
-    sync()
-  } else if (prepTime(location.search)) {
-    duration = prepTime(location.search)
-    returnFocus = 'desk'
+  const prepMinutes = prepTime(location.search)
+  const invalid = warnInvalidCode()
+  if (!invalid && prepMinutes) {
+    duration = prepMinutes
+    returnFocus = 'about'
     teacher()
+  } else if (!invalid && new URLSearchParams(location.search).get('tour') === '1') {
+    // Use a one-time local entry. Refreshing or changing an exercise must
+    // never restart the tutorial halfway through someone's work.
+    try {
+      const url = new URL(location.href)
+      url.searchParams.delete('tour')
+      history.replaceState(history.state, '', url)
+    } catch { /* File previews may restrict history operations. */ }
+    requestAnimationFrame(() => tour.start())
   }
 }

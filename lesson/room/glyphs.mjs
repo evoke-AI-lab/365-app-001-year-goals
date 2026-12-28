@@ -1,5 +1,7 @@
 // 24-unit optical grid, 1.9-unit strokes, round terminals. Drawn for DD365.
 const shapes = {
+  tour: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM8.8 9a3.25 3.25 0 1 1 5 2.75c-1.25.75-1.8 1.2-1.8 2.35M12 17.4h.01',
+  locate: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 1v4m0 14v4M1 12h4m14 0h4m-9 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
   file: 'M3 18V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v1M3 19l2.6-8H22l-2.5 8a1 1 0 0 1-1 1H4q-1 0-1-1',
   teach: 'M3 4h18v13H3zM7 21l3-4m7 4-3-4M7 9h5m-5 4h3m5-2 2 2 4-5',
   undo: 'M8 5 3 10l5 5M4 10h10a6 6 0 0 1 6 6v3',
@@ -32,7 +34,6 @@ const shapes = {
   expand: 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
   info: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v5m0-9h.1',
   star: 'M12 2c0 6 4 10 10 10-6 0-10 4-10 10 0-6-4-10-10-10 6 0 10-4 10-10Z',
-  grid: 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z',
   sound: 'M3 9h4l6-5v16l-6-5H3zm13 0q3 3 0 6m3-9q6 6 0 12',
   search: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0ZM15 15l6 6',
   compare: 'M3 4h7v16H3zM14 4h7v16h-7z',

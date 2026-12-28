@@ -16,12 +16,10 @@ import {
 import {
   colors,
   names,
-  collections,
   codes,
   scene,
   ratios,
   papers,
-  presets,
   counts,
   parseScene,
   dayOK,
@@ -56,23 +54,20 @@ import { posterStudio } from './goal-poster.js'
 import { swipePages } from './goal-swipe.js'
 import { textField, watchFields } from './goal-fields.js'
 import { reviewDate } from './goal-start.js'
-const tabs = [
-  ['寫目標', 'PenLine'],
-  ['貼紙', 'Sticker'],
-  ['畫畫', 'Paintbrush'],
-  ['圖層', 'Layers3'],
-]
-const tools = [
-  ['pen', '畫筆', 'PenLine'],
-  ['marker', '螢光筆', 'Highlighter'],
-  ['rainbow', '彩虹筆', 'Sparkles'],
-  ['eraser', '擦膠', 'Eraser'],
-]
+const editor = () => words().editor
+const tabs = ['PenLine', 'Sticker', 'Paintbrush', 'Layers3']
+const tools = () =>
+  [
+    ['pen', 'PenLine'],
+    ['marker', 'Highlighter'],
+    ['rainbow', 'Sparkles'],
+    ['eraser', 'Eraser'],
+  ].map(([id, icon], i) => [id, editor().brushes[i], icon])
 const round = (v, n = 1) => Math.round(v * 10 ** n) / 10 ** n
 const tap = (a, v, name, html, active = false, attrs = '') =>
   `<button type="button" data-w="${a}" data-v="${esc(v)}" aria-label="${esc(name)}" aria-pressed="${active}" title="${esc(name)}" ${attrs}>${html}</button>`
 const openCode = () => Math.max(0, codes.indexOf(location.hash.slice(1).toUpperCase()))
-// QR assignments and explicit template links still open their original lesson.
+// Explicit template links still open their original example.
 const entry = new URLSearchParams(location.search)
 const studio = ['prepare', 'task', 'step', 'edit'].some((k) => entry.has(k)) ? null : entry.get('studio') || ''
 let phase = openCode() === 0 && studio !== null ? 0 : -1
@@ -114,17 +109,17 @@ const read = project.read,
   drawing = () => tab === 2
 const titleOf = (l) =>
   l.kind === 'title'
-    ? '卡面文字'
+    ? editor().textLayer
     : l.kind === 'sticker'
-      ? names[l.item]
+      ? editor().stickerNames[l.item]
       : l.kind === 'ink'
-        ? '手繪 ' +
+        ? editor().drawingLayer +
           (read()
             .layers.filter((j) => j.kind === 'ink')
             .indexOf(l) +
             1)
         : l.kind === 'photo'
-          ? '相片'
+          ? editor().photo
           : l.label
 const icons = { photo: 'Image', title: 'NotebookPen', ink: 'Paintbrush', sticker: 'Sticker', label: 'Type' }
 const texture = [],
@@ -146,30 +141,30 @@ function focusBy(id) {
 }
 $('#app').innerHTML =
   studioHead(
-    btn('gTemplates', '換範本', 'GalleryHorizontalEnd', 'ghost') +
-      btn('gFile', '檔案', 'FolderOpen', 'ghost') +
-      btn('gShare', '下載及分享', 'Share2', 'fill btnWide'),
+    btn('gTemplates', editor().templates, 'GalleryHorizontalEnd', 'ghost') +
+      btn('gFile', editor().files, 'FolderOpen', 'ghost') +
+      btn('gShare', editor().share, 'Share2', 'fill btnWide'),
   ) +
-  `<main class="gMain" aria-label="製作我的目標卡">
+  `<main class="gMain" data-dd365-follow-language aria-label="${editor().main}">
  <div class="gBoard">
- <div class="gTop"><div class="gUndo">${opt('gUndo', '上一步', 'Undo2', 'ghost', '', 'disabled')}${opt('gRedo', '下一步', 'Redo2', 'ghost', '', 'disabled')}</div>
- <button data-w="gFormat" class="gRatio" aria-label="更改卡片比例"></button>
- ${btn('gView', '放大編輯', 'Maximize2', 'ghost')}</div>
+ <div class="gTop"><div class="gUndo">${opt('gUndo', editor().undo, 'Undo2', 'ghost', '', 'disabled')}${opt('gRedo', editor().redo, 'Redo2', 'ghost', '', 'disabled')}</div>
+ <button data-w="gFormat" class="gRatio" aria-label="${editor().changeSize}"></button>
+ ${btn('gView', editor().expand, 'Maximize2', 'ghost')}</div>
  <div id="gFrame">
  <div class="gFlip" hidden></div>
  <div class="gSurface">
- <canvas id="gArt" tabindex="0" width="1080" height="1350" aria-label="目標卡"></canvas>
+ <canvas id="gArt" tabindex="0" width="1080" height="1350" aria-label="${editor().card}"></canvas>
  <div class="gSelect" hidden><span class="gsCorner"></span><span class="gsCorner"></span>
- <button type="button" data-w="gRemove" aria-label="移除已選圖層">${icon('X', 19)}</button>
- <button type="button" data-handle="spin" title="拖曳旋轉，按一下轉 15 度" aria-label="旋轉已選圖層">${icon('RotateCw', 18)}</button>
- <button type="button" data-handle="size" aria-label="縮放已選圖層" title="拖曳縮放，按一下放大">${icon('MoveDiagonal', 18)}</button></div>
+ <button type="button" data-w="gRemove" aria-label="${editor().removeSelected}">${icon('X', 19)}</button>
+ <button type="button" data-handle="spin" title="${editor().rotateTip}" aria-label="${editor().rotateSelected}">${icon('RotateCw', 18)}</button>
+ <button type="button" data-handle="size" aria-label="${editor().resizeSelected}" title="${editor().resizeTip}">${icon('MoveDiagonal', 18)}</button></div>
  </div>
  </div>
  <div class="gShelf" aria-live="polite"></div></div>
- <section class="gRight" aria-label="卡片工具">
+ <section class="gRight" aria-label="${editor().controls}">
  <div class="gPath" hidden></div>
- <div class="gTabs" role="group" aria-label="選擇工具">${tabs.map(([name, i], n) => tap('gTab', n, name, icon(i, 21) + '<span>' + name + '</span>', n === tab)).join('')}</div>
- <div class="gTray" id="gTray"><p>準備畫紙…</p></div>
+ <div class="gTabs" role="group" aria-label="${editor().selectTool}">${tabs.map((i, n) => tap('gTab', n, editor().tabs[n], icon(i, 21) + '<span>' + editor().tabs[n] + '</span>', n === tab)).join('')}</div>
+ <div class="gTray" id="gTray"><p>${editor().loading}</p></div>
  <div class="gWorkNotice" hidden></div><div class="gFoot" hidden></div>
  </section></main>`
 const art = $('#gArt'),
@@ -192,19 +187,45 @@ function progressNotice() {
   }
   document.body.classList.toggle('gUnsaved', dirty)
 }
+// Keep canvas, history and the student's words in place when the host switches language.
+function localiseTools() {
+  const t = editor()
+  const label = (node, value, hint = value) => {
+    node.setAttribute('aria-label', value)
+    if (node.hasAttribute('title')) node.title = hint
+    const text = $('span', node)
+    if (node.matches('button') && text) text.textContent = value
+  }
+  $('.gMain').lang = cardLanguage()
+  label($('.gMain'), t.main)
+  label($('.gRight'), t.controls)
+  label($('.gTabs'), t.selectTool)
+  $$('.gTabs button').forEach((button, i) => label(button, t.tabs[i]))
+  label($('header [data-w=gTemplates]'), t.templates)
+  label($('header [data-w=gFile]'), t.files)
+  label($('header [data-w=gShare]'), t.share)
+  label($('[data-w=gUndo]'), t.undo)
+  label($('[data-w=gRedo]'), t.redo)
+  label($('[data-w=gFormat]'), t.changeSize)
+  label($('[data-w=gView]'), document.body.classList.contains('gExpand') ? t.collapse : t.expand)
+  label($('.gSelect [data-w=gRemove]'), t.removeSelected)
+  label($('[data-handle=spin]'), t.rotateSelected, t.rotateTip)
+  label($('[data-handle=size]'), t.resizeSelected, t.resizeTip)
+}
 function sync() {
   progressNotice()
   $('[data-w=gUndo]').disabled = !project.back()
   $('[data-w=gRedo]').disabled = !project.forward()
-  const [label, format] = ratios[read().ratio]
+  const [, format] = ratios[read().ratio],
+    label = editor().ratios[read().ratio]
   $('.gRatio').innerHTML = icon('Grid2X2', 16) + esc(label) + '　' + format + icon('ChevronDown', 15)
   const l = focusLayer()
   if (!l) selected = 0
   art.setAttribute(
     'aria-label',
     read().layers.find((l) => l.id === 1)?.show
-      ? '目標卡　' + (read().goal || '從一個目標開始') + '。' + read().step
-      : '自製卡片',
+      ? [editor().card, read().goal || editor().blank, read().step].filter(Boolean).join(' · ')
+      : editor().custom,
   )
 }
 function screen(s = read()) {
@@ -283,8 +304,8 @@ function shelf() {
   }
   if (drawing() && document.body.classList.contains('gExpand')) {
     el.innerHTML =
-      tools.map(([id, n, ic]) => opt('gTool', n, ic, tool === id ? 'pale' : 'ghost', id)).join('') +
-      opt('gFullColor', '轉筆色', 'Palette', 'ghost') +
+      tools().map(([id, n, ic]) => opt('gTool', n, ic, tool === id ? 'pale' : 'ghost', id)).join('') +
+      opt('gFullColor', editor().nextColour, 'Palette', 'ghost') +
       '<i class="fullSwatch" style="background:' +
       colors[ink] +
       '"></i>'
@@ -293,29 +314,29 @@ function shelf() {
   if (chosen(l) && !drawing()) {
     el.innerHTML =
       `<div class="gSelectedName">${icon(icons[l.kind])}<span>${esc(titleOf(l))}</span></div>` +
-      opt('gShrink', '縮細', 'Minus', 'ghost') +
-      opt('gGrow', '放大', 'Plus', 'ghost') +
-      opt('gTurn', '旋轉 15 度', 'RotateCw', 'ghost') +
-      opt('gClone', '複製圖層', 'CopyPlus', 'ghost') +
-      (l.kind === 'label' ? opt('gEditLabel', '改字', 'Type', 'ghost') : '') +
-      opt('gRemove', '移除圖層', 'Trash2', 'ghost') +
-      opt('gDeselect', '完成擺位', 'Check', 'pale')
+      opt('gShrink', editor().shrink, 'Minus', 'ghost') +
+      opt('gGrow', editor().grow, 'Plus', 'ghost') +
+      opt('gTurn', editor().turn, 'RotateCw', 'ghost') +
+      opt('gClone', editor().clone, 'CopyPlus', 'ghost') +
+      (l.kind === 'label' ? opt('gEditLabel', editor().editLabel, 'Type', 'ghost') : '') +
+      opt('gRemove', editor().remove, 'Trash2', 'ghost') +
+      opt('gDeselect', editor().placed, 'Check', 'pale')
   } else if (drawing()) {
     el.innerHTML =
       icon('Paintbrush') +
       '<span>' +
       esc(l?.kind === 'ink' ? titleOf(l) + '　·　' : '') +
-      (tool === 'eraser' ? '只擦去本層手繪' : '在卡上繪畫，放手即可完成一筆') +
+      (tool === 'eraser' ? editor().eraseHint : editor().drawHint) +
       '</span>'
   } else
     el.innerHTML =
       icon('Hand', 17) +
       '<span>' +
       (tab === 3
-        ? '用上下箭嘴調前後，眼仔控制顯示。'
+        ? editor().layersHint
         : tab === 1
-          ? '選一張貼紙，再拖到喜歡的位置。'
-          : '直接拖動貼紙，點選文字即可修改。') +
+          ? editor().stickersHint
+          : editor().editHint) +
       '</span>' +
       printTools(t)
 }
@@ -329,39 +350,39 @@ function writing() {
   if (guiding()) return guidePage(phase, s, mini, field, () => paperPicker(s, texture, paperTab))
   return `<div class="gEditTools">${btn('gGuide', t.begin, 'Sparkles', 'pale')}${btn('gToPaper', t.editPaper, 'Palette')}</div>
  <button class="gPick" data-w="gTemplates"><span class="gPic"><img alt="" src="${s.coverImage?.photo || texture[s.theme]}"></span>
- <span><small>範本</small><b>${sampleFor(s) ? presets[i].label + (i === 0 ? ' · DD365 計劃' : '') : t.myCard}</b></span>
- <em>換範本 ${icon('ChevronRight', 16)}</em></button>
+ <span><small>${editor().template}</small><b>${sampleFor(s) ? editor().sampleNames[i] + (i === 0 ? editor().project : '') : t.myCard}</b></span>
+ <em>${editor().templates} ${icon('ChevronRight', 16)}</em></button>
  <div class="gFields">
- ${field('goal', '今年我想…', '例如，畫出我眼中的 12 個香港街景', 2)}
- ${field('step', '第一步', '何時開始？第一步做甚麼？', 2)}
- <div class="gRow">${field('name', '署名', '可使用筆名')}${field('year', '年份', '2027')}</div>
+ ${field('goal', editor().goal, editor().goalHint, 2)}
+ ${field('step', editor().start, editor().stepHint, 2)}
+ <div class="gRow">${field('name', editor().name, t.nameHint)}${field('year', editor().year, '2027')}</div>
  ${reviewDate(s)}
- <details class="gTag" ${precision ? 'open' : ''}><summary>${icon('Tag', 16)}<span>${esc(s.tag || '加個小標題')}</span>${icon('Pencil', 14)}</summary>
- ${field('tag', '卡上小標題', '年度目標設定')}</details>
+ <details class="gTag" ${precision ? 'open' : ''}><summary>${icon('Tag', 16)}<span>${esc(s.tag || editor().subtitle)}</span>${icon('Pencil', 14)}</summary>
+ ${field('tag', editor().subtitleLabel, editor().subtitleHint)}</details>
  </div>
  <button type="button" data-w="gStamps" class="gDiary gTrackLink">${icon('CalendarDays', 26)}<span>${t.book}<small>${t.frequency}</small></span>${icon('ChevronRight', 20)}</button>
- <button type="button" data-w="gBook" class="gDiary">${icon('NotebookPen', 26)}<span>七日後，再打開<small>遇到困難怎麼辦？寫下你的計劃。</small></span>${icon('ChevronRight', 20)}</button>
+ <button type="button" data-w="gBook" class="gDiary">${icon('NotebookPen', 26)}<span>${editor().journal}<small>${editor().journalHint}</small></span>${icon('ChevronRight', 20)}</button>
  ${paperPicker(s, texture, paperTab, true)}`
 }
 function stickers() {
-  return `<div class="gIntro"><h2>我的貼紙簿</h2><small>${names.length} 款</small></div>
- <div class="gTypes">${collections.map((n, i) => tap('gCollection', i, n, n, i === collection)).join('')}</div>
+  return `<div class="gIntro"><h2>${editor().stickerBook}</h2><small>${names.length}${editor().types}</small></div>
+ <div class="gTypes">${editor().groups.map((n, i) => tap('gCollection', i, n, n, i === collection)).join('')}</div>
  <div class="gStamps">${Array.from({ length: 16 }, (_, j) => {
    const i = j + collection * 16
-   return `<button type="button" data-w="gStick" data-v="${i}" aria-label="貼上${esc(names[i])}" title="${esc(names[i])}"><img draggable="false" src="${mini(i)}" alt=""></button>`
+   return `<button type="button" data-w="gStick" data-v="${i}" aria-label="${editor().add}${esc(editor().stickerNames[i])}" title="${esc(editor().stickerNames[i])}"><img draggable="false" src="${mini(i)}" alt=""></button>`
  }).join('')}</div>
- <div class="gExtra">${btn('gLabel', '製作文字貼紙', 'Type') + btn('gPhoto', '加入自己的相片', 'Camera')}</div>`
+ <div class="gExtra">${btn('gLabel', editor().textSticker, 'Type') + btn('gPhoto', editor().myPhoto, 'Camera')}</div>`
 }
 const colorDots = (name, k) =>
-  `<div class="gDots" role="group" aria-label="筆色">${colors.map((c, i) => tap(name, i, ['深藍', '白', '玫紅', '橙', '黃', '綠', '藍', '紫'][i], i === k ? icon('Check', 18) : '', k === i, `style="--swatch:${c};color:${[1, 3, 4].includes(i) ? '#132c42' : 'white'}"`)).join('')}</div>`
+  `<div class="gDots" role="group" aria-label="${editor().colour}">${colors.map((c, i) => tap(name, i, editor().colours[i], i === k ? icon('Check', 18) : '', k === i, `style="--swatch:${c};color:${[1, 3, 4].includes(i) ? '#132c42' : 'white'}"`)).join('')}</div>`
 function inkPad() {
   const l = focusLayer()
   const sheets = read().layers.filter((x) => x.kind === 'ink')
-  return `<div class="gIntro"><h2>在卡上繪畫</h2>${btn('gNewInk', '加層', 'Plus', 'pale')}</div>
- <div class="gBrushes">${tools.map(([id, n, ic]) => tap('gTool', id, n, icon(ic, 26) + '<span>' + n + '</span>', tool === id)).join('')}</div>
+  return `<div class="gIntro"><h2>${editor().draw}</h2>${btn('gNewInk', editor().addLayer, 'Plus', 'pale')}</div>
+ <div class="gBrushes">${tools().map(([id, n, ic]) => tap('gTool', id, n, icon(ic, 26) + '<span>' + n + '</span>', tool === id)).join('')}</div>
  ${colorDots('gColor', ink)}
- <label class="gLine">粗幼 <input type="range" min="3" max="85" value="${line}" data-gsize="true"><span><i style="background:${colors[ink]};width:${line * 0.51 + 2}px"></i></span></label>
- <div class="gInkTray"><div><h3>在哪一層畫？</h3><span>擦膠只會擦去這一層的筆跡。</span></div>
+ <label class="gLine">${editor().width} <input type="range" min="3" max="85" value="${line}" data-gsize="true"><span><i style="background:${colors[ink]};width:${line * 0.51 + 2}px"></i></span></label>
+ <div class="gInkTray"><div><h3>${editor().whichLayer}</h3><span>${editor().eraserTip}</span></div>
  ${
    sheets.length
      ? sheets
@@ -375,17 +396,17 @@ function inkPad() {
                titleOf(q) +
                '</b><small>' +
                q.strokes.filter((f) => f.tool !== 'eraser').length +
-               ' 筆</small>' +
+               editor().strokes + '</small>' +
                icon(q === l ? 'Check' : 'ChevronRight', 16),
              l === q,
            ),
          )
          .reverse()
          .join('')
-     : '<p>畫第一筆，就會開一層新畫紙。</p>'
+     : '<p>' + editor().inkHint + '</p>'
  }
  </div>
- <div class="gExtra">${btn('gInkMove', '移動手繪', 'Move', '', '', disabled(!l?.strokes?.length)) + btn('gInkClear', '清空此層', 'Eraser', '', '', disabled(!l?.strokes?.length))}</div>`
+ <div class="gExtra">${btn('gInkMove', editor().move, 'Move', '', '', disabled(!l?.strokes?.length)) + btn('gInkClear', editor().clearLayer, 'Eraser', '', '', disabled(!l?.strokes?.length))}</div>`
 }
 function layerThumb(l) {
   if (l.kind === 'sticker') return '<img alt="" src="' + mini(l.item) + '">'
@@ -403,23 +424,23 @@ function layerThumb(l) {
 function layers() {
   const s = read(),
     l = focusLayer()
-  return `<div class="gIntro"><h2>上面遮住下面</h2>${btn('gNewInk', '加手繪', 'Plus', 'pale')}</div>
+  return `<div class="gIntro"><h2>${editor().order}</h2>${btn('gNewInk', editor().newDrawing, 'Plus', 'pale')}</div>
  <div class="gStack">
  ${[...s.layers]
    .reverse()
    .map((q, i) => {
      const name = titleOf(q)
      return `<div class="gLayer ${q.id === selected ? 'current' : ''} ${q.show ? '' : 'quiet'}"><button type="button" data-w="gChoose" data-v="${q.id}" aria-pressed="${q.id === selected}"><i>${layerThumb(q)}</i><span>${esc(name)}</span></button>
- ${opt('gShow', (q.show ? '隱藏' : '顯示') + name, q.show ? 'Eye' : 'EyeOff', 'ghost', q.id)}
- ${q.kind === 'title' ? opt('gWrite', '修改文字', 'Pencil', 'ghost') : opt('gLock', (q.locked ? '解鎖' : '鎖定') + name, q.locked ? 'LockKeyhole' : 'LockKeyholeOpen', 'ghost', q.id)}
- ${opt('gRaise', '向上移動' + name, 'ArrowUp', 'ghost', q.id, disabled(!i))}
- ${opt('gLower', '向下移動' + name, 'ArrowDown', 'ghost', q.id, disabled(i === s.layers.length - 1))}</div>`
+ ${opt('gShow', (q.show ? editor().hide : editor().show) + name, q.show ? 'Eye' : 'EyeOff', 'ghost', q.id)}
+ ${q.kind === 'title' ? opt('gWrite', editor().edit, 'Pencil', 'ghost') : opt('gLock', (q.locked ? editor().unlock : editor().lock) + name, q.locked ? 'LockKeyhole' : 'LockKeyholeOpen', 'ghost', q.id)}
+ ${opt('gRaise', editor().raise + name, 'ArrowUp', 'ghost', q.id, disabled(!i))}
+ ${opt('gLower', editor().lower + name, 'ArrowDown', 'ghost', q.id, disabled(i === s.layers.length - 1))}</div>`
    })
    .join('')}
- <div class="gLayer gBase"><button type="button" data-w="gToPaper"><i><img src="${s.coverImage?.photo || texture[s.theme]}" alt=""></i>${s.coverImage ? words().custom : words().papers[s.theme]}</button><span>底紙</span>${icon('LockKeyhole', 16)}</div></div>
- ${l?.kind === 'ink' ? btn('gInkPick', '繼續在此層繪畫', 'Paintbrush', 'pale', l.id) : ''}
- ${l && l.locked && l.kind !== 'title' ? '<p class="wminor">位置已鎖定，按鎖頭即可解鎖。</p>' : ''}
- <p class="wminor">貼紙和手繪可移至文字後方，也可隱藏文字，自由設計卡片。</p>`
+ <div class="gLayer gBase"><button type="button" data-w="gToPaper"><i><img src="${s.coverImage?.photo || texture[s.theme]}" alt=""></i>${s.coverImage ? words().custom : words().papers[s.theme]}</button><span>${editor().base}</span>${icon('LockKeyhole', 16)}</div></div>
+ ${l?.kind === 'ink' ? btn('gInkPick', editor().keepDrawing, 'Paintbrush', 'pale', l.id) : ''}
+ ${l && l.locked && l.kind !== 'title' ? '<p class="wminor">' + editor().locked + '</p>' : ''}
+ <p class="wminor">${editor().layersTip}</p>`
 }
 function render(keep = false) {
   progressNotice()
@@ -474,11 +495,11 @@ function newId() {
 function free(kind) {
   const s = read()
   if (s.layers.length >= maxLayers) {
-    tell('這張卡已有 60 層，請先刪除一層。')
+    tell(editor().tooManyLayers)
     return false
   }
   if (kind === 'photo' && counts(s).pics >= 10) {
-    tell('每張卡最多可加入 10 張相片。')
+    tell(editor().tooManyPhotos)
     return false
   }
   return true
@@ -536,16 +557,16 @@ function freshInk() {
 function editLabel(old) {
   let hue = old ? Math.max(0, colors.indexOf(old.color)) : ink
   const d = panel(
-    '自製文字貼紙',
-    `<input id="gLetter" maxlength="18" autocomplete="off" aria-label="文字貼紙" placeholder="例如，香港加油！" value="${esc(old?.label || '')}"><div class="gLetterPreview"></div><div class="gChooseColor">${colorDots('gHue', hue)}</div>`,
+    editor().letter,
+    `<input id="gLetter" maxlength="18" autocomplete="off" aria-label="${editor().letterName}" placeholder="${editor().letterHint}" value="${esc(old?.label || '')}"><div class="gLetterPreview"></div><div class="gChooseColor">${colorDots('gHue', hue)}</div>`,
     'gLetterPanel',
-    btn('gOK', old ? '改好' : '貼上去', 'Check', 'fill'),
+    btn('gOK', old ? editor().update : editor().insert, 'Check', 'fill'),
   )
   const x = $('#gLetter', d),
     sample = $('.gLetterPreview', d)
   function refresh() {
     sample.style.color = colors[hue]
-    sample.textContent = x.value || '香港加油！'
+    sample.textContent = x.value || editor().example
     $('[data-w=gOK]', d).disabled = !x.value.trim()
   }
   x.oninput = refresh
@@ -644,7 +665,7 @@ function duplicate() {
       c.lines + item.strokes.length > maxStrokes ||
       c.dots + item.strokes.reduce((a, s) => a + s.points.length, 0) > maxDots
     )
-      return tell('本層筆跡已滿，請新增圖層。')
+      return tell(editor().inkFull)
   }
   appendLayer(place(item, item.x > 920 ? -91 : 91, item.y > 0.86 ? -75 : 75))
 }
@@ -704,11 +725,11 @@ function pointerDown(e) {
   if (drawing()) {
     const c = counts(s)
     if (c.lines >= maxStrokes || c.dots >= maxDots) {
-      tell('畫紙已滿，請先下載卡片或清空一層。')
+      tell(editor().canvasFull)
       return
     }
     if (tool === 'eraser' && (!l?.strokes?.length || !chosen(l))) {
-      tell('請先選擇有筆跡的手繪圖層。')
+      tell(editor().chooseInk)
       return
     }
     if (l?.kind !== 'ink' || !chosen(l)) {
@@ -865,7 +886,7 @@ tray.addEventListener('input', (e) => {
         } else b.querySelector('i').innerHTML = picked ? icon('Check', 18) : String.fromCharCode(65 + i)
       }
     }
-    if (k === 'tag') $('.gTag summary span').textContent = value || '加個小標題'
+    if (k === 'tag') $('.gTag summary span').textContent = value || editor().subtitle
     schedule()
   } else if (inp.dataset.gsize) {
     line = +inp.value
@@ -881,8 +902,8 @@ tray.addEventListener(
 )
 function format() {
   const d = panel(
-    '卡片比例',
-    `<div class="gSizes">${ratios.map(([n, r, h], i) => tap('gSetFormat', i, n, `<i style="aspect-ratio:1080/${h}"></i><b>${n}</b><span>${r}</span>`, read().ratio === i)).join('')}</div><p class="wminor">更改比例後仍可調整位置。如要保留原版，請先儲存進度。</p>`,
+    editor().size,
+    `<div class="gSizes">${ratios.map(([, r, h], i) => tap('gSetFormat', i, editor().ratios[i], `<i style="aspect-ratio:1080/${h}"></i><b>${editor().ratios[i]}</b><span>${r}</span>`, read().ratio === i)).join('')}</div><p class="wminor">${editor().sizeHint}</p>`,
     'gFormatDialog',
   )
   on(
@@ -943,11 +964,11 @@ function loadCard(d, after) {
 function files() {
   const t = words()
   const d = panel(
-    '我的作品檔',
+    editor().myFiles,
     `<div class="gOps">
- ${btn('gSave', '儲存進度', 'Save', 'fill') + btn('gOpen', '開啟作品檔', 'FolderOpen') + btn('gStart', '新增空白卡', 'FilePlus2') + btn('gReset', '清除我的作品', 'Trash2', 'ghost')}</div>
+ ${btn('gSave', editor().save, 'Save', 'fill') + btn('gOpen', editor().open, 'FolderOpen') + btn('gStart', editor().new, 'FilePlus2') + btn('gReset', editor().reset, 'Trash2', 'ghost')}</div>
  <p class="wminor">${esc(t.fileTip)}</p>
- <p class="wminor">作品檔包括隱藏圖層、相片、錄音和私人記錄。分享成品請用「下載及分享」。</p>`,
+ <p class="wminor">${editor().private}</p>`,
     'gFile',
   )
   on(
@@ -963,9 +984,9 @@ function files() {
       gReset: async () => {
         if (
           await confirmBox(
-            '清除本頁所有作品？',
-            '文字、貼紙、手繪、相片、印章和七日記錄會一併清除。已下載的檔案仍會保留。',
-            '清除',
+            editor().askClear,
+            editor().clearWarning,
+            editor().clear,
           )
         ) {
           project.saved()
@@ -980,7 +1001,7 @@ function files() {
 function view() {
   const open = document.body.classList.toggle('gExpand')
   const b = $('[data-w=gView]'),
-    label = open ? '返回工具' : '放大編輯'
+    label = open ? editor().collapse : editor().expand
   b.setAttribute('aria-label', label)
   b.setAttribute('aria-pressed', open)
   b.innerHTML = icon(open ? 'Minimize2' : 'Maximize2') + '<span>' + label + '</span>'
@@ -1146,7 +1167,7 @@ on({
   gEditLabel: () => editLabel(focusLayer()),
   gPhoto: () => {
     if (free('photo'))
-      takePhoto((photo) => appendLayer({ kind: 'photo', photo, w: 285, r: -5 }), { title: '相片貼紙' })
+      takePhoto((photo) => appendLayer({ kind: 'photo', photo, w: 285, r: -5 }), { title: editor().photoSticker })
   },
   gNewInk: newInk,
   gFullColor: () => {
@@ -1166,14 +1187,14 @@ on({
   gInkPick: (v) => {
     const l = read().layers.find((l) => l.id === +v)
     if (!chosen(l)) {
-      tell('請在「圖層」點選眼睛圖示，解鎖後再選此層。')
+      tell(editor().showLayer)
       return
     }
     pickTab(2, +v)
   },
   gInkMove: () => pickTab(3),
   gInkClear: async () => {
-    if (await confirmBox('清空此層手繪？', '其他圖層會保留。', '清空')) {
+    if (await confirmBox(editor().askInk, editor().inkSafe, editor().clearInk)) {
       setLayer({ strokes: [] })
       render(true)
     }
@@ -1248,6 +1269,8 @@ export function extend() {
   const languageChange = new MutationObserver(() => {
     if (lang !== cardLanguage() && ready) {
       lang = cardLanguage()
+      localiseTools()
+      sync()
       render(true)
     }
   })
@@ -1272,6 +1295,8 @@ export function extend() {
   painterReady.then(() => {
     for (let i = 0; i < papers.length; i++) texture.push(wallpaper(i))
     ready = true
+    lang = cardLanguage()
+    localiseTools()
     sync()
     render()
     document.body.dataset.ready = 'yes'

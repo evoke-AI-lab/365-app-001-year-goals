@@ -1460,15 +1460,13 @@ body:not(.gUnsaved) .gExportSave,
   }
 }
 
+/* Keep the same grid while the card's inline-size container changes width.
+   Switching the parent to flex can detach the canvas layout in Chromium 145. */
 .gExpand .gMain {
-  display: flex;
-  flex-direction: column;
-}
-.gExpand .gBoard {
-  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 .gExpand .gRight {
-  flex: none;
   border-top: 1px solid var(--w-stroke);
 }
 .gExpand .gTabs {
@@ -1479,6 +1477,123 @@ body:not(.gUnsaved) .gExportSave,
 }
 .gExpand .gTray {
   display: none;
+}
+/* On wide screens, keep the centre full-height. Moving the tools and save
+   notice below the card made Expand shrink the paper on short viewports.
+   The two side columns together use no more width than the old editor. */
+@media (orientation: landscape), (min-width: 901px) {
+  .gExpand .gMain:not(.gGuiding) {
+    --gRail: clamp(126px, 20vw, 184px);
+    grid-template-columns: minmax(0, 1fr) var(--gRail);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .gExpand:not(.gShow) .gMain:not(.gGuiding) .gBoard {
+    grid-template-columns: var(--gRail) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .gExpand:not(.gShow) .gMain:not(.gGuiding) #gFrame {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin: clamp(12px, 2.5vh, 24px) clamp(12px, 2.4vw, 28px);
+  }
+  .gExpand .gMain:not(.gGuiding) .gTop {
+    flex-direction: column;
+    padding: 8px 4px;
+    gap: 5px;
+    background: var(--paperSnow);
+  }
+  .gExpand .gTop [data-w='gView'] span {
+    display: inline;
+  }
+  .gExpand .gMain:not(.gGuiding) .gTop :is(.gRatio, [data-w='gView']) {
+    justify-content: center;
+    padding: 6px;
+    gap: 4px;
+    font-size: 14px;
+    min-height: 38px;
+    width: 100%;
+  }
+  .gExpand .gMain:not(.gGuiding) .gRatio .wicon:first-child,
+  .gExpand .gMain:not(.gGuiding) .gShelf > :is(svg, span, .gSelectedName) {
+    display: none;
+  }
+  .gExpand .gMain:not(.gGuiding) .gShelf {
+    background: var(--paperSnow);
+    padding: 8px 4px;
+    border-top: 1px solid var(--w-stroke);
+    align-content: flex-start;
+    flex-wrap: wrap;
+    gap: 4px;
+    overflow: auto;
+  }
+  .gExpand .gMain:not(.gGuiding) .gShelf .wbutton.only {
+    width: 44px;
+    min-width: 40px;
+    min-height: 40px;
+    height: 42px;
+  }
+  .gExpand .gMain:not(.gGuiding) .gOneBook {
+    flex-direction: column;
+    width: 100%;
+    border-radius: 15px;
+    gap: 5px;
+  }
+  .gExpand .gMain:not(.gGuiding) .gStampLink {
+    padding-inline: 3px;
+    font-size: 13px;
+    white-space: normal;
+    border-radius: 12px;
+  }
+  .gExpand .gRight {
+    border-top: 0;
+    overflow: auto;
+  }
+  .gExpand .gTabs {
+    margin: 0;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 6px;
+  }
+  .gExpand .gTabs button {
+    justify-content: flex-start;
+    padding-inline: 12px;
+  }
+  .gExpand .gTabs svg {
+    display: block;
+  }
+  .gExpand .gWorkNotice {
+    margin-top: auto;
+    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    padding: 8px;
+  }
+  .gExpand .gWorkNotice .wbutton {
+    padding: 6px 4px;
+    white-space: normal;
+  }
+}
+@media (orientation: landscape) and (max-height: 414px) {
+  .gExpand .gMain:not(.gGuiding) .gTop {
+    padding-block: 3px;
+    gap: 1px;
+  }
+  .gExpand .gTabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 5px 3px;
+    gap: 3px;
+  }
+  .gExpand .gTabs button {
+    justify-content: center;
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+  .gExpand .gTabs svg {
+    display: none;
+  }
+  .gExpand .gWorkNotice {
+    gap: 4px;
+    padding: 5px;
+  }
 }
 .fullSwatch {
   height: 23px;

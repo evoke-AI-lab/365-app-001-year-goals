@@ -1,0 +1,123 @@
+/* The ring is separate from the target. Pointer and pen input pass straight through. */
+.walk {
+  --walk-ink: #102f50;
+  --walk-blue: #15548a;
+  --walk-teal: #05766e;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483620;
+  color-scheme: light;
+  pointer-events: none;
+  text-align: left;
+}
+.walk-outline {
+  position: fixed;
+  border: 3px solid #0a76aa;
+  border-radius: 13px;
+  box-shadow: 0 0 0 2px white, 0 0 0 6px #097baf26, inset 0 0 0 1px #fff9;
+  pointer-events: none;
+}
+.walk-card {
+  position: fixed;
+  z-index: 1;
+  pointer-events: auto;
+  background: #fff;
+  color: var(--walk-ink);
+  width: 348px;
+  border: 1px solid #b8cede;
+  border-radius: 17px;
+  box-shadow: 0 13px 32px #10294129, 0 3px 8px #1029410d;
+  font: 500 15px/1.5 var(--font);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.walk-card:focus-visible { outline: 2px solid var(--walk-blue); outline-offset: 2px; }
+.walk-head, .walk-head strong, .walk-actions, .walk-count, .walk-progress {
+  display: flex;
+  align-items: center;
+}
+.walk-head {
+  padding: 2px 5px 1px 16px;
+  color: var(--walk-blue);
+  background: #eff6fb;
+}
+.walk-head strong { gap: 7px; font-size: 14px; }
+.walk-count {
+  gap: 5px;
+  margin: 0 auto 0 12px;
+  color: #415d75;
+  font-weight: 650;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.walk-tried .walk-count::before {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border: solid var(--walk-teal);
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.walk-card button { min-height: 44px; min-width: 44px; padding: 6px 10px; gap: 5px; font-size: 14px; }
+.walk-card .walk-head button { background: none; padding: 0; }
+.walk-card button:focus-visible { outline-offset: -4px; }
+.walk-content { padding: 0 16px 14px; }
+.walk-progress { gap: 4px; margin: 0 -3px; }
+.walk-progress i { height: 3px; flex: 1; border-radius: 4px; background: #dae6f0; }
+.walk-progress .reached { background: #08797b; }
+.walk-words { padding: 14px 0 15px; }
+.walk-card h2 { font: 700 19px/1.35 var(--font); color: #102f50; }
+.walk-card p { margin-top: 6px; color: #30465c; font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+.walk-actions { gap: 7px; }
+.walk-actions [data-walk="locate"] { margin-right: auto; padding-inline: 4px; color: var(--walk-blue); }
+.walk-actions [data-walk="prev"] { background: #eef4f9; }
+.walk-actions [data-walk="next"] { color: #fff; background: var(--walk-blue); padding-inline: 14px; }
+.walk-actions [data-walk="next"]:focus-visible { outline-color: #fff; }
+.walk-folded { width: 270px; }
+.walk-hands .walk-card { opacity: 0; pointer-events: none; }
+.walk-hands .walk-outline { opacity: .3; }
+.walk-folded .walk-content { display: none; }
+.walk-folded [data-walk="fold"] svg { transform: rotate(180deg); }
+.walk-card:not([data-side='none'])::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  background: var(--walk-blue);
+  border-radius: 4px;
+}
+.walk-card:is([data-side='top'],[data-side='bottom'])::before {
+  width: 30px; height: 4px; left: calc(var(--walk-px) - 15px);
+}
+.walk-card:is([data-side='left'],[data-side='right'])::before {
+  height: 30px; width: 4px; top: calc(var(--walk-py) - 15px);
+}
+.walk-card[data-side='top']::before { top: 0; }
+.walk-card[data-side='bottom']::before { bottom: 0; }
+.walk-card[data-side='left']::before { left: 0; }
+.walk-card[data-side='right']::before { right: 0; }
+@media (hover: hover) {
+  .walk-card button:not(:disabled):hover { background-color: #e0edf6; }
+  .walk-card [data-walk="next"]:not(:disabled):hover { background-color: #0d3c67; }
+}
+@media (max-width: 390px), (max-height: 540px) {
+  .walk-content { padding: 0 12px 9px; }
+  .walk-words { padding-block: 9px; }
+  .walk-card p { font-size: 14px; line-height: 1.45; margin-top: 4px; }
+  .walk-card h2 { font-size: 17px; }
+  .walk-card button { padding-inline: 7px; font-size: 13px; }
+  .walk-head { padding-left: 12px; }
+  .walk-count { margin-left: 8px; }
+  .walk-actions { gap: 5px; }
+}
+@media (max-width: 350px) {
+  .walk-actions [data-walk="locate"] span { display: none; }
+  .walk-card .walk-actions [data-walk="next"] { padding-inline: 8px; }
+}
+@media (forced-colors: active) {
+  .walk-outline { border-color: Highlight; }
+  .walk-card, .walk-card button { border: 1px solid ButtonText; }
+}
+@media print { .walk { display: none !important; } }

@@ -1,12 +1,10 @@
 import { esc, icon, btn } from './dom.js'
 import { paperTints, ratios } from './intent.js'
-import { goalCardTexts } from './goal-words.js'
+import { cardLanguage, words } from './goal-words.js'
 import { stock, stockSample } from './paper-art.js'
 import { matchChoice, sampleFor, topicStickers } from './goal-path.js'
 
-export const cardLanguage = () =>
-  (document.querySelector('dd365-bar')?.lang || document.documentElement.lang).startsWith('en') ? 'en' : 'zh-HK'
-export const words = () => goalCardTexts[cardLanguage()]
+export { cardLanguage, words }
 export const downloadCheck = (t) =>
   `<div class="gDownloadCheck"><span role="status">${esc(t.checkDownload)}</span>${btn('gConfirmDownload', t.confirmDownload, 'Check', 'ghost')}</div>`
 const check = () => '<i class="gChecked">' + icon('Check', 15) + '</i>'

@@ -1,3 +1,4 @@
+import { editor } from './goal-words.js'
 // icons: Aperture Images RotateCw Square Crop RefreshCw SwitchCamera FolderOpen ImagePlus Timer LockKeyhole
 import { $, $$, on, btn, icon, brand, panel, esc, tell, dl, clamp, id, confirmBox } from './dom.js'
 import { page } from './lineup.js'
@@ -77,7 +78,7 @@ export const workValue = (value) => ({ dd365: id, version: 3, value })
 export function writeProject(value, title) {
   const data = JSON.stringify(workValue(value))
   if (new Blob([data]).size > projectLimit) {
-    tell('檔案太大，請先減少相片或錄音。')
+    tell(editor().fileLarge)
     return false
   }
   dl('DD365-' + title + '.json', data, 'application/json;charset=utf-8')
@@ -94,7 +95,7 @@ export function filePicker(accept, receive, capture = false, multiple = false) {
     try {
       await receive(multiple ? [...f.files] : f.files[0])
     } catch {
-      tell('未能讀取，請另選一個檔案。')
+      tell(editor().cannotRead)
     }
   })
   f.click()
@@ -108,7 +109,7 @@ export function readProject(validate, apply) {
       if (d.dd365 !== id || d.version !== 3) throw Error('格式有誤')
       v = await validate(d.value, mediaCheck)
     } catch {
-      tell('未能讀取，請選擇《' + page(id).name + '》下載的作品檔。')
+      tell(editor().invalidProject)
       return
     }
     await apply(v)
@@ -206,7 +207,7 @@ export function timeline(initial, changed) {
     forward: () => redo.length > 0,
     mayLeave: () =>
       !dirty() ||
-      confirmBox('換走手上作品？', '未儲存的修改將會遺失。如要繼續編輯，可先取消，再儲存進度。', '繼續'),
+      confirmBox(editor().replace, editor().loseChanges, editor().proceed),
   }
 }
 export function mapPoint(e, c) {
@@ -282,16 +283,16 @@ export function takePhoto(use, opts = {}) {
     crop = false,
     rot = 0,
     ticket = 0
-  const snap = btn('lcTake', '拍照', 'Aperture', 'fill'),
-    again = btn('lcNew', '重拍', 'Camera'),
-    gallery = btn('lcAlbum', '相簿', 'Images'),
-    fromPhone = btn('lcNative', '手機相機', 'Camera')
+  const snap = btn('lcTake', editor().take, 'Aperture', 'fill'),
+    again = btn('lcNew', editor().retake, 'Camera'),
+    gallery = btn('lcAlbum', editor().gallery, 'Images'),
+    fromPhone = btn('lcNative', editor().nativeCamera, 'Camera')
   const d = panel(
-    opts.title || '拍下一件物件',
+    opts.title || editor().capture,
     `<div class="lcLens"><video muted autoplay playsinline hidden></video><canvas hidden></canvas>
- <p class="lcStatus" role="status">${icon('Camera', 36)}<span>準備相機…</span></p></div>
+ <p class="lcStatus" role="status">${icon('Camera', 36)}<span>${editor().cameraWait}</span></p></div>
  <div class="lcActions"></div>
- <p class="lcHint">只拍攝物件，避開臉孔、校名和地址。相片只在這部裝置上處理。</p>`,
+ <p class="lcHint">${editor().cameraHint}</p>`,
     'lcPhoto',
     gallery + fromPhone,
   )
@@ -322,7 +323,7 @@ export function takePhoto(use, opts = {}) {
     stop()
     shot = null
     c.hidden = true
-    msg('準備相機…')
+    msg(editor().cameraWait)
     tools.innerHTML = ''
     foot.innerHTML = gallery + fromPhone
     const run = ticket
@@ -346,9 +347,9 @@ export function takePhoto(use, opts = {}) {
       await video.play()
       if (!d.open || ticket !== run) return
       msg('')
-      tools.innerHTML = btn('lcFlip', '前後鏡頭', 'SwitchCamera', 'ghost') + snap
+      tools.innerHTML = btn('lcFlip', editor().flipCamera, 'SwitchCamera', 'ghost') + snap
     } catch {
-      if (d.open && ticket === run) fail('暫時無法開啟相機。請從相簿選擇相片，或使用手機相機。')
+      if (d.open && ticket === run) fail(editor().cameraError)
     }
   }
   function preview() {
@@ -373,7 +374,7 @@ export function takePhoto(use, opts = {}) {
   function stage(img) {
     const w = img.naturalWidth || img.videoWidth,
       h = img.naturalHeight || img.videoHeight
-    if (!w || !h) return tell('請稍等鏡頭對焦。')
+    if (!w || !h) return tell(editor().focus)
     const k = Math.min(1, 1160 / Math.max(w, h))
     shot = pad(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)))
     const g = brush(shot)
@@ -388,11 +389,11 @@ export function takePhoto(use, opts = {}) {
     rot = 0
     crop = false
     tools.innerHTML =
-      btn('lcRotate', '轉向', 'RotateCw', 'ghost') +
-      btn('lcCrop', '裁方形', 'Crop', 'ghost', '', 'aria-pressed="false"') +
-      btn('lcUndo', '撤銷遮蓋', 'Undo2', 'ghost')
-    foot.innerHTML = again + gallery + btn('lcUse', opts.confirm || '使用此相片', 'Check', 'fill')
-    $('.lcHint', d).textContent = '相中有名牌嗎？用手指在相片上拖出實色方格遮蓋名牌。只會加入畫面上顯示的相片。'
+      btn('lcRotate', editor().rotate, 'RotateCw', 'ghost') +
+      btn('lcCrop', editor().crop, 'Crop', 'ghost', '', 'aria-pressed="false"') +
+      btn('lcUndo', editor().undoMask, 'Undo2', 'ghost')
+    foot.innerHTML = again + gallery + btn('lcUse', opts.confirm || editor().usePhoto, 'Check', 'fill')
+    $('.lcHint', d).textContent = editor().maskHint
     preview()
   }
   function choose(native) {
@@ -400,7 +401,7 @@ export function takePhoto(use, opts = {}) {
       'image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif',
       async (file) => {
         if (!file.size || file.size > 32 * 1048576) {
-          tell('請選 32 MB 以內的相片。')
+          tell(editor().limitPhoto)
           return
         }
         const url = URL.createObjectURL(file)
@@ -408,7 +409,7 @@ export function takePhoto(use, opts = {}) {
           const img = await photoOf(url)
           if (d.open) stage(img)
         } catch {
-          tell('未能開啟這張相片，請試 PNG 或 JPEG。')
+          tell(editor().badPhoto)
         } finally {
           URL.revokeObjectURL(url)
         }
@@ -441,7 +442,7 @@ export function takePhoto(use, opts = {}) {
   }
   function transform(f) {
     if (marks.length) {
-      tell('為免移走遮蓋，請先撤銷遮蓋再裁相或旋轉。')
+      tell(editor().maskFirst)
       return
     }
     f()
@@ -461,7 +462,7 @@ export function takePhoto(use, opts = {}) {
         transform(() => {
           crop = !crop
           b.setAttribute('aria-pressed', crop)
-          $('span', b).textContent = crop ? '還原' : '裁方形'
+          $('span', b).textContent = crop ? editor().restore : editor().crop
         }),
       lcRotate: () => transform(() => (rot = (rot + 1) % 4)),
       lcUndo: () => {
@@ -474,7 +475,7 @@ export function takePhoto(use, opts = {}) {
         try {
           mediaCheck(url, 'photo')
         } catch {
-          tell('相片太大，請先裁剪。')
+          tell(editor().cropFirst)
           return
         }
         d.close()
@@ -490,8 +491,8 @@ export function takePhoto(use, opts = {}) {
   window.addEventListener('pagehide', dispose)
   d.addEventListener('close', dispose, { once: true })
   if (opts.album) {
-    msg('從相簿選取相片')
-    tools.innerHTML = btn('lcNew', '開相機', 'Camera')
+    msg(editor().selectPhoto)
+    tools.innerHTML = btn('lcNew', editor().openCamera, 'Camera')
     choose(false)
   } else camera()
   return d
@@ -507,9 +508,9 @@ export function takeVoice(title, prompt, seconds, use) {
   const d = panel(
     title,
     `<p class="lcPrompt">${esc(prompt)}</p><div class="lcVoice"><div class="lcTimer">${seconds}</div>
- <p role="status">最多 ${seconds} 秒，無須說出真名。</p><audio controls hidden></audio></div>`,
+ <p role="status">${editor().recordLimit.replace('{seconds}', seconds)}</p><audio controls hidden></audio></div>`,
     'lcRecord',
-    btn('lcFile', '選錄音', 'Upload') + btn('lcStart', '開始錄音', 'Mic', 'fill'),
+    btn('lcFile', editor().chooseAudio, 'Upload') + btn('lcStart', editor().record, 'Mic', 'fill'),
   )
   const state = $('.lcVoice p', d),
     t = $('.lcTimer', d),
@@ -526,11 +527,11 @@ export function takeVoice(title, prompt, seconds, use) {
     stop()
     if (!d.open) return
     state.textContent = msg
-    foot.innerHTML = btn('lcFile', '選錄音', 'Upload') + btn('lcStart', '再試', 'Mic', 'fill')
+    foot.innerHTML = btn('lcFile', editor().chooseAudio, 'Upload') + btn('lcStart', editor().retry, 'Mic', 'fill')
   }
   async function mix(blob, run) {
     if (!d.open || run !== generation) return
-    state.textContent = '整理緊錄音…'
+    state.textContent = editor().processing
     foot.innerHTML = ''
     try {
       const data = await speech(blob, seconds)
@@ -539,13 +540,13 @@ export function takeVoice(title, prompt, seconds, use) {
       audio.src = url
       audio.hidden = false
       t.hidden = true
-      state.textContent = '先聽一次，滿意後再使用。'
+      state.textContent = editor().listen
       foot.innerHTML =
-        btn('lcStart', '再錄', 'Mic') +
-        btn('lcFile', '選錄音', 'Upload') +
-        btn('lcVoiceOK', '使用此錄音', 'Check', 'fill')
+        btn('lcStart', editor().again, 'Mic') +
+        btn('lcFile', editor().chooseAudio, 'Upload') +
+        btn('lcVoiceOK', editor().useAudio, 'Check', 'fill')
     } catch {
-      fail('錄音不清楚，請試另一段。')
+      fail(editor().badAudio)
     }
   }
   async function end() {
@@ -555,13 +556,13 @@ export function takeVoice(title, prompt, seconds, use) {
     finish = null
     clearInterval(tick)
     foot.innerHTML = ''
-    state.textContent = '等一等…'
+    state.textContent = editor().wait
     try {
       const blob = await complete()
       stop()
       await mix(blob, run)
     } catch {
-      fail('錄音未完成。可以改用文字或選取錄音檔。')
+      fail(editor().noAudio)
     }
   }
   async function start() {
@@ -570,8 +571,8 @@ export function takeVoice(title, prompt, seconds, use) {
     audio.hidden = true
     t.hidden = false
     t.textContent = seconds
-    state.textContent = '正在準備麥克風…'
-    foot.innerHTML = btn('lcFile', '選錄音', 'Upload')
+    state.textContent = editor().micWait
+    foot.innerHTML = btn('lcFile', editor().chooseAudio, 'Upload')
     try {
       if (!window.MediaRecorder) throw Error()
       const s = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
@@ -582,8 +583,8 @@ export function takeVoice(title, prompt, seconds, use) {
       stream = s
       finish = recorder(stream, 'audio')
       d.classList.add('rec')
-      state.textContent = '錄音中，說完後請按停止鍵。'
-      foot.innerHTML = btn('lcEnd', '停止', 'Square', 'fill')
+      state.textContent = editor().recording
+      foot.innerHTML = btn('lcEnd', editor().stop, 'Square', 'fill')
       const now = performance.now()
       tick = setInterval(() => {
         elapsed = (performance.now() - now) / 1000
@@ -591,7 +592,7 @@ export function takeVoice(title, prompt, seconds, use) {
         if (elapsed >= seconds) end()
       }, 100)
     } catch {
-      if (run === generation) fail('無法使用麥克風，請從裝置選取錄音檔。')
+      if (run === generation) fail(editor().micError)
     }
   }
   on(

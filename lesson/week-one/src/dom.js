@@ -1,3 +1,4 @@
+import { editor } from './goal-words.js'
 // icons: ArrowLeft ArrowRight ArrowUpRight ChevronRight ChevronLeft ChevronDown ChevronUp Library Copy Clipboard ListChecks NotebookPen Pencil X BookOpen Telescope Maximize2 Minimize2 Maximize Minimize Undo2 RotateCcw Play Pause Volume2 Plus Minus FolderOpen Download Upload Save Trash2 Share2 Printer Ellipsis Check CheckCheck CircleCheck CircleHelp CircleAlert Settings2 Info Search SlidersHorizontal Layers3 Move MoveRight ArrowDownUp Star Sparkles Eye EyeOff ScanEye Image MapPin Map Target Clock3 Clock FlipHorizontal2 ChartNoAxesCombined Navigation ArrowLeftRight Plane Mic Radio Gauge Music2 GalleryHorizontalEnd Lightbulb ListFilter AudioLines Grid2X2 MousePointer2 Sparkle Waypoints Compass QrCode FileDown Users GraduationCap Hand PanelTopOpen Send Link Link2 ArrowUp ArrowDown FileText Shrink Expand Ticket BookMarked Bookmark BookmarkCheck Folders MoveUpRight NotebookText Puzzle School Move3D LocateFixed Rewind Video MapPinned Landmark LockKeyhole LockKeyholeOpen ShieldCheck Boxes Tag Eraser Undo Redo Focus LayoutGrid ScanLine Building2 TicketCheck Film Film Camera Route Landmark AlignLeft Grid3X3 CircleDot Circle
 export const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => Array.from(r.querySelectorAll(s))
@@ -22,7 +23,7 @@ export const on = (routes, root = document) =>
       await routes[b.dataset.w](b.dataset.v, b, e)
     } catch (err) {
       console.error(err)
-      tell('未能完成，請保留現有工作再試。')
+      tell(editor().error)
     }
   })
 let last = 0
@@ -45,7 +46,7 @@ export function panel(name, body, cls = '', foot = '', closed) {
   const d = document.createElement('dialog')
   d.setAttribute('aria-label', name)
   d.className = 'wpanel ' + cls
-  d.innerHTML = `<div class="whead"><h2>${esc(name)}</h2>${btn('wDismiss', '關閉', 'X', 'only ghost')}</div><div class="wbody">${body}</div>${foot ? '<div class="wfoot">' + foot + '</div>' : ''}`
+  d.innerHTML = `<div class="whead"><h2>${esc(name)}</h2>${btn('wDismiss', editor().dismiss, 'X', 'only ghost')}</div><div class="wbody">${body}</div>${foot ? '<div class="wfoot">' + foot + '</div>' : ''}`
   document.body.append(d)
   d.addEventListener(
     'close',
@@ -70,7 +71,7 @@ export const confirmBox = (title, msg, action) =>
       title,
       `<p>${esc(msg)}</p>`,
       'wconfirm',
-      btn('no', '取消') + btn('yes', action, '', 'fill'),
+      btn('no', editor().cancel) + btn('yes', action, '', 'fill'),
       (v) => ok(v === 'yes'),
     )
     on({ yes: () => d.close('yes'), no: () => d.close('no') }, d)
