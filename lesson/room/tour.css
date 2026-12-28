@@ -121,3 +121,47 @@
   .walk-card, .walk-card button { border: 1px solid ButtonText; }
 }
 @media print { .walk { display: none !important; } }
+
+/* Use a short reading strip in landscape and beside an oversize map. The
+   buttons keep their accessible names, 44px tap targets and focus order. */
+.walk-card.walk-strip:not(.walk-folded) {
+  width: 680px;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto auto auto;
+  grid-template-areas: "count label actions fold exit" "text text text text text" "progress progress progress progress progress";
+  align-items: center;
+  border-radius: 14px;
+  padding: 1px 6px 0;
+  overflow-x: hidden;
+}
+.walk-strip:not(.walk-folded) :is(.walk-head, .walk-content, .walk-words) { display: contents; }
+.walk-strip:not(.walk-folded) :is(#walk-name,[data-walk=prev] span,[data-walk=locate] span) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.walk-strip .walk-count {
+  grid-area: count;
+  color: var(--walk-teal);
+  background: #e4f5ef;
+  margin: 0 9px 0 5px;
+  border-radius: 7px;
+  padding: 3px 7px;
+}
+.walk-strip h2 { grid-area: label; font-size: 16px; line-height: 1.25; }
+.walk-strip .walk-actions { grid-area: actions; gap: 2px; }
+.walk-strip .walk-actions button { padding: 0; }
+.walk-strip .walk-actions [data-walk=next] { padding: 3px 10px; margin: 0 6px 0 2px; font-size: 14px; }
+.walk-strip [data-walk=fold] { grid-area: fold; }
+.walk-strip [data-walk=exit] { grid-area: exit; }
+.walk-strip .walk-progress { grid-area: progress; margin: 0; }
+.walk-strip p { grid-area: text; font-size: 14px; line-height: 1.4; margin: 2px 6px 6px; text-wrap: wrap; }
+@media (max-width: 520px) {
+  .walk-strip .walk-count { margin: 0 4px; padding: 3px 4px; }
+  .walk-strip .walk-actions [data-walk=next] svg { display: none; }
+  .walk-strip .walk-actions [data-walk=next] { padding-inline: 6px; margin-right: 2px; }
+  .walk-strip h2 { font-size: 15px; }
+}

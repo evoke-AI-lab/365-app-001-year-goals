@@ -1,3 +1,4 @@
+import { placeGuide } from './tour-position.ts'
 import { glyph } from './glyphs.mjs'
 import { tourKeys } from './boundary.mjs'
 import { dd365Tutorial } from '../../lib/i18n.ts'
@@ -75,7 +76,8 @@ export function createTour({ root, rail, box, language, nav, presenting }) {
     let t=Math.max(v.y,box.top),b=Math.min(v.bottom,box.bottom)
     for(let p=el.parentElement;p && p!==document.body;p=p.parentElement) {
       const css=getComputedStyle(p)
-      if(css.overflowX==='visible' && css.overflowY==='visible') continue
+      // A display:contents ancestor has no clipping box, even with overflow:hidden.
+      if(css.display==='contents' || (css.overflowX==='visible' && css.overflowY==='visible')) continue
       const rect=p.getBoundingClientRect()
       if(css.overflowX!=='visible') { l=Math.max(l,rect.left); r=Math.min(r,rect.right) }
       if(css.overflowY!=='visible') { t=Math.max(t,rect.top); b=Math.min(b,rect.bottom) }
@@ -104,14 +106,46 @@ export function createTour({ root, rail, box, language, nav, presenting }) {
     if(gesture?.id!==e.pointerId || layer.classList.contains('walk-hands'))return
     if(Math.hypot(gesture.x-e.clientX,gesture.y-e.clientY)>5)layer.classList.add('walk-hands')
   }
-  function layout(v, rect) {
-    const pad=10, gap=18
-    card.style.maxWidth=Math.max(1,v.width-2*pad)+'px'
-    card.style.maxHeight=Math.max(1,v.height-2*pad)+'px'
-    const width=card.offsetWidth,height=card.offsetHeight
-    const left=x=>clamp(x,v.x+pad,v.right-width-pad)
-    const top=y=>clamp(y,v.y+pad,v.bottom-height-pad)
-    let x=left(v.x+(v.width-width)/2),y=top(v.bottom-height-pad),side='none'
+  let shape=''
+  const supportTargets = el => folded && el?.matches('.gPictures,.gStocks,.gLayouts')
+    ? Array.from(document.querySelectorAll('.gPaperMode, .gJourney, #gArt'))
+    : el?.matches('.gStamps,.gSelect,.gPictures,.gStocks,.gLayouts,.gPaperMode,.gTopics,.gActions')
+    ? [document.querySelector('#gArt')] : []
+  function layout(v, rect, align) {
+    card.style.maxWidth=Math.max(1,v.width-16)+'px'
+    card.style.maxHeight=Math.max(1,v.height-16)+'px'
+    const nearby = supportTargets(target)
+    const avoid = nearby.filter(visible).map(el=>bounds(el,v)).filter(Boolean)
+    const size = () => ({width:card.offsetWidth,height:card.offsetHeight})
+    const short = v.height<=570 && v.width>=450 && !folded
+    // Only change the card shape on a step or viewport change. Otherwise a
+    // ResizeObserver could oscillate between the full and narrow layouts.
+    const signature=[v.width,v.height,shown].join('/')
+    const reflow=shape!==signature
+    if(reflow) {
+      shape=signature
+      card.classList.toggle('walk-strip',short)
+      if(!short && !folded && v.width>=450 && rect && placeGuide(v,rect,size(),avoid).overlap>0)
+        card.classList.add('walk-strip')
+    }
+    let choice=placeGuide(v,rect,size(),avoid)
+    if(rect && choice.overlap && align && !gesture) {
+      // For a centred graph, make room above or below it just once. Scrolling
+      // or drawing afterwards never snaps a student's view back into place.
+      const gap=card.offsetHeight+20
+      const moves=[rect.b-v.bottom+gap,rect.t-v.y-gap].sort((a,b)=>Math.abs(a)-Math.abs(b))
+      for(let p=target.parentElement;p && p!==document.body;p=p.parentElement) {
+        if(getComputedStyle(p).position==='fixed')break
+        if(p.scrollHeight>p.clientHeight+1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) {
+          slide(p,moves)
+          break
+        }
+        if(p.parentElement===document.body) slide(document.scrollingElement,moves)
+      }
+      rect=bounds(target,v)
+      choice=placeGuide(v,rect,size(),avoid)
+    }
+    const {x,y,side}=choice
     ring.hidden=!rect
     if(rect) {
       const {l,t,r,b,cx,cy}=rect
@@ -121,33 +155,19 @@ export function createTour({ root, rail, box, language, nav, presenting }) {
         width:Math.max(1,Math.min(v.right-3,r+5)-boxLeft)+'px',
         height:Math.max(1,Math.min(v.bottom-3,b+5)-boxTop)+'px'
       })
-      // Prefer a side on wide screens so tall forms remain usable. On a
-      // phone keep the step above or below the control and clear of the keyboard.
-      const fitsLeft=l-v.x>=width+pad+gap, fitsRight=v.right-r>=width+pad+gap
-      const fitsTop=t-v.y>=height+pad+gap, fitsBottom=v.bottom-b>=height+pad+gap
-      if((fitsLeft||fitsRight) && (v.width>=780 || !(fitsTop||fitsBottom))) {
-        const useLeft=fitsLeft && (!fitsRight || l-v.x>=v.right-r)
-        side=useLeft?'right':'left'
-        x=left(useLeft?l-gap-width:r+gap)
-        y=top(cy-height/2)
-      } else if(fitsTop||fitsBottom) {
-        const below=fitsBottom && (!fitsTop || v.bottom-b>=t-v.y)
-        x=left(cx-width/2)
-        y=top(below?b+gap:t-gap-height)
-        side=below?'top':'bottom'
-      } else {
-        // Large canvases and very short windows can fill the entire viewport.
-        // Keep all navigation reachable and let the reader collapse the card.
-        y=top(cy>v.y+v.height/2?v.y+pad:v.bottom-height-pad)
-        x=left(cx>v.x+v.width/2?v.x+pad:v.right-width-pad)
-      }
-      layer.style.setProperty('--walk-px',clamp(cx-x,22,width-22)+'px')
-      layer.style.setProperty('--walk-py',clamp(cy-y,22,height-22)+'px')
+      layer.style.setProperty('--walk-px',clamp(cx-x,22,card.offsetWidth-22)+'px')
+      layer.style.setProperty('--walk-py',clamp(cy-y,22,card.offsetHeight-22)+'px')
     }
     card.style.left=Math.round(x)+'px'
     card.style.top=Math.round(y)+'px'
     card.dataset.side=side
   }
+  function slide(scroller,moves) {
+    if(!scroller || scroller.scrollHeight<=scroller.clientHeight+1)return
+    const dy=moves.find(n=>scroller.scrollTop+n>=0 && scroller.scrollTop+n<=scroller.scrollHeight-scroller.clientHeight)
+    if(dy!==undefined)scroller.scrollTop+=dy
+  }
+
   function mark() {
     const el=trigger()
     if(el) el.setAttribute('aria-pressed',String(active))
@@ -174,7 +194,7 @@ export function createTour({ root, rail, box, language, nav, presenting }) {
     find('[data-walk="prev"] span').textContent=t.prev
     find('[data-walk="next"] span').textContent=index===track.steps.length-1?t.finish:t.next
     find('[data-walk="locate"] span').textContent=t.locate
-    for(const [cmd,label] of [['exit',t.exit],['fold',folded?t.resume:t.fold],['locate',t.locateLabel]]){
+    for(const [cmd,label] of [['exit',t.exit],['prev',t.prev],['fold',folded?t.resume:t.fold],['locate',t.locateLabel]]){
       action(cmd).title=label
       action(cmd).setAttribute('aria-label',label)
     }
@@ -210,13 +230,14 @@ export function createTour({ root, rail, box, language, nav, presenting }) {
       if(target)sizeObserver?.observe(target)
       reveal=true
     }
+    const align=reveal
     if(target && reveal)bringIntoView(target,true)
     reveal=false
     const v=viewport()
     layer.hidden=false
     write(key)
     card.classList.toggle('walk-tried',reached.has(index))
-    layout(v,target ? bounds(target,v) : null)
+    layout(v,target ? bounds(target,v) : null,align)
     if(takeFocus){
       takeFocus=false
       card.focus({preventScroll:true})
@@ -227,6 +248,7 @@ export function createTour({ root, rail, box, language, nav, presenting }) {
   }
   function locate() {
     if(!target)return
+    reveal=true
     bringIntoView(target,true)
     const focusable='button:not(:disabled),a[href],input:not([type="hidden"]):not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex="0"]'
     const destination=target.matches(focusable)?target:Array.from(target.querySelectorAll(focusable)).find(visible)
@@ -283,15 +305,17 @@ export function createTour({ root, rail, box, language, nav, presenting }) {
       case 'prev':step(-1);break
       case 'locate':locate();break
       case 'exit':close();break
-      case 'fold':folded=!folded;update();break
+      case 'fold':folded=!folded;reveal=!folded;update();break
     }
   })
   function interaction(e) {
     if(!active || layer.hidden || !target || !e.isTrusted)return
-    const path=e.composedPath()
+    // Window also exposes elements by id (e.g. <span id="matches">).
+    // Only DOM elements in the event path have a selector method.
+    const path=e.composedPath().filter(node=>node instanceof Element)
     if(!path.includes(target) || path.includes(card))return
-    if(e.type==='click' && path[0]?.matches?.('input:not([type=button]),textarea,select'))return
-    if(e.type==='pointerup' && !path.some(n=>n?.matches?.('canvas, [data-piece], [data-build], [draggable=true]')))return
+    if(e.type==='click' && path[0]?.matches('input:not([type=button]),textarea,select'))return
+    if(e.type==='pointerup' && !path.some(n=>n.matches('canvas, [data-piece], [data-build], [draggable=true]')))return
     reached.add(index)
     schedule()
   }
@@ -326,7 +350,7 @@ export function createTour({ root, rail, box, language, nav, presenting }) {
     for(const type of ['input','change','click','pointerup'])document.addEventListener(type,interaction,opts)
     document.addEventListener('close',schedule,opts)
     observer=new MutationObserver(schedule)
-    const attributes={attributes:true,attributeFilter:['class','open','hidden','disabled','aria-pressed','aria-current','data-exercise','data-p-step','data-ready','data-step']}
+    const attributes={attributes:true,attributeFilter:['class','open','hidden','disabled','aria-pressed','aria-current','data-exercise','data-scope','data-p-step','data-ready','data-step']}
     observer.observe(document.body,{...attributes,subtree:true,childList:true})
     observer.observe(rail,{childList:true,subtree:true})
     observer.observe(box,{attributes:true,attributeFilter:['open']})

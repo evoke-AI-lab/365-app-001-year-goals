@@ -1451,8 +1451,8 @@ export const dd365Tutorial = {
         "按「寫目標」，便可修改目標、第一步和卡面設定。"
       ],
       "action": [
-        "定下第一步",
-        "寫一件這星期就能做的事，例如「星期日選好第一條路線」。署名和檢視日期可以留空。"
+        "寫下第一步",
+        "寫一件這星期做得到的事，說明時間和行動。署名和檢視日期可以留空。"
       ],
       "layout": [
         "換一個版面",
@@ -1460,7 +1460,7 @@ export const dd365Tutorial = {
       ],
       "pick": [
         "選一張畫紙",
-        "從下方挑一幅插圖，看看卡面效果。想移動圖文位置，可選「圖文版面」。"
+        "點選一幅插圖，看看卡面怎樣改變。選好後，按教學的「下一步」。"
       ],
       "paperBack": [
         "回看畫紙",
@@ -1499,12 +1499,12 @@ export const dd365Tutorial = {
         "按「貼紙」，再點一幅小圖。貼紙出現在卡上後，拖到想放的位置。"
       ],
       "sticker": [
-        "移動貼紙",
-        "點一下喜歡的貼紙，再到卡上拖動它。想改變大小，拖動貼紙角落的控制點。"
+        "選一張貼紙",
+        "點選一張貼紙。貼紙出現在卡上後，便可以移動它。"
       ],
       "stamp": [
-        "找到印章冊",
-        "開啟印章冊，看看在哪一天記錄行動。關閉印章冊便可繼續教學。"
+        "蓋上第一個印章",
+        "開啟「2027 印章冊」，選擇記錄方式，再點一下已完成的格子。關閉印章冊後繼續。"
       ],
       "png": [
         "預覽完成的卡片",
@@ -1515,8 +1515,32 @@ export const dd365Tutorial = {
         "按作品名稱打開選單，再選「下載及分享」預覽圖片。關閉預覽後繼續。"
       ],
       "save": [
-        "留起可再編輯的版本",
-        "按「檔案」再選「儲存進度」。下次用「開啟舊作」載入作品檔，便可繼續改卡。"
+        "保留可再編輯的作品",
+        "在「檔案」選「儲存進度」。離開前先確認已取得作品檔，下次按「開啟舊作」繼續。"
+      ],
+      "stampTab": [
+        "找出印章冊",
+        "按「寫目標」，再按「2027 印章冊」，便可記錄每一次行動。"
+      ],
+      "toAction": [
+        "先選目標，再定行動",
+        "按「選目標」，挑選一個主題或寫下目標，再按「定行動」選擇第一步。"
+      ],
+      "pickLayout": [
+        "安排圖片和文字",
+        "選一個版面，看看圖片和文字移到哪裏。試試另一款，選出最容易閱讀的一款。"
+      ],
+      "pickStock": [
+        "設計目標卡的紙張",
+        "點選一款紙張，看看卡上的圖案怎樣改變。再從下方選一種紙色，讓文字清晰易讀。"
+      ],
+      "firstIdea": [
+        "決定第一步",
+        "選一個這星期做得到的行動，或在下方自己寫。可以先想想何時、在哪裏開始。"
+      ],
+      "placed": [
+        "移動卡上的貼紙",
+        "按住框內的貼紙，拖到喜歡的位置。拖動角落的控制點可以調整大小。"
       ]
     }
   },
@@ -1544,16 +1568,16 @@ export const dd365Tutorial = {
         "Choose the first tab to edit the goal, first step and card design."
       ],
       "action": [
-        "Plan one small action",
-        "Enter something you can do this week, such as “Choose a trail on Sunday”. The name and review date are optional."
+        "Write your first step",
+        "Choose a time and one small action you can take this week. Your name and review date are optional."
       ],
       "layout": [
         "Try a different layout",
         "Open the layout tab and choose a thumbnail. Check whether the text covers an important part of the picture."
       ],
       "pick": [
-        "Pick a background",
-        "Choose an illustration and check the preview. Use the layout tab to change where the text sits."
+        "Choose a picture",
+        "Pick an illustration and see how your card changes. When you are ready, choose Next in the tutorial."
       ],
       "paperBack": [
         "Review the background",
@@ -1592,12 +1616,12 @@ export const dd365Tutorial = {
         "Open Stickers and choose a picture. Drag the new sticker to a clear spot on the card."
       ],
       "sticker": [
-        "Move a sticker",
-        "Choose a sticker and drag it on the card. Drag the handle on its corner to resize it."
+        "Choose a sticker",
+        "Select a sticker. When it appears on the card, you can move it."
       ],
       "stamp": [
-        "Find your stamp book",
-        "Open the stamp book to see where to record an activity. Close it to return to this tutorial."
+        "Add your first stamp",
+        "Open the stamp book, choose how often to record your progress and tap a completed box. Close the book to continue."
       ],
       "png": [
         "Preview the finished card",
@@ -1609,7 +1633,31 @@ export const dd365Tutorial = {
       ],
       "save": [
         "Keep an editable copy",
-        "Open Files and choose Save progress. To keep editing later, choose Open project and select that file."
+        "Choose Save progress in Files. Check you have the file before leaving. Open it next time to continue."
+      ],
+      "stampTab": [
+        "Find the stamp book",
+        "Open the goal tab, then choose the 2027 stamp book to record your progress."
+      ],
+      "toAction": [
+        "Get ready to plan",
+        "Choose a goal or write your own, then open the action step to plan what to do first."
+      ],
+      "pickLayout": [
+        "Arrange your card",
+        "Choose a layout. Where did the picture and words move? Try another and keep the one you find easier to read."
+      ],
+      "pickStock": [
+        "Design your paper",
+        "Pick a paper pattern and look at your card. Choose a colour below that makes the words easy to read."
+      ],
+      "firstIdea": [
+        "Decide on a first step",
+        "Choose one action for this week or write your own below. When and where will you begin?"
+      ],
+      "placed": [
+        "Move the sticker on your card",
+        "Drag the sticker inside the frame to move it. Use the corner handle to resize it."
       ]
     }
   }

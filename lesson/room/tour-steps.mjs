@@ -5,8 +5,16 @@ const tracks = {
     "steps": [
       [
         [
+          "pickLayout",
+          ".gLayouts"
+        ],
+        [
+          "pickStock",
+          ".gStocks"
+        ],
+        [
           "pick",
-          ".gPictures, .gStocks, .gLayouts, .gPaperMode"
+          ".gPictures"
         ],
         [
           "paperBack",
@@ -41,6 +49,10 @@ const tracks = {
       ],
       [
         [
+          "firstIdea",
+          ".gActions"
+        ],
+        [
           "action",
           "[data-gfield=step]"
         ],
@@ -53,7 +65,7 @@ const tracks = {
           "if:.gTopics|[data-w=gNext]"
         ],
         [
-          "goGoal",
+          "toAction",
           "[data-w=gNext]"
         ],
         [
@@ -62,6 +74,10 @@ const tracks = {
         ]
       ],
       [
+        [
+          "placed",
+          "if:.gStamps|.gSelect:not([hidden])"
+        ],
         [
           "sticker",
           ".gStamps"
@@ -85,7 +101,7 @@ const tracks = {
           "[data-w=gStamps]"
         ],
         [
-          "write",
+          "stampTab",
           "[data-w=gTab][data-v=\"0\"]"
         ],
         [
@@ -135,6 +151,10 @@ const tracks = {
       ],
       [
         [
+          "firstIdea",
+          ".gActions"
+        ],
+        [
           "action",
           "[data-gfield=step]"
         ],
@@ -147,7 +167,7 @@ const tracks = {
           "if:.gTopics|[data-w=gNext]"
         ],
         [
-          "goGoal",
+          "toAction",
           "[data-w=gNext]"
         ],
         [
@@ -171,6 +191,10 @@ const tracks = {
       ],
       [
         [
+          "placed",
+          "if:.gStamps|.gSelect:not([hidden])"
+        ],
+        [
           "sticker",
           ".gStamps"
         ],
@@ -193,7 +217,7 @@ const tracks = {
           "[data-w=gStamps]"
         ],
         [
-          "write",
+          "stampTab",
           "[data-w=gTab][data-v=\"0\"]"
         ],
         [

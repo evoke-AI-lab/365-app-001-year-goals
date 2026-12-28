@@ -110,3 +110,24 @@ it('keeps a single toolbar and the activity actions in About', () => {
     expect(words.error).not.toMatch(/原有工具|original toolbar/i)
   }
 })
+
+it('keeps the compact tutorial clear of the answer and its paired controls', async () => {
+  const { placeGuide } = await import('../lesson/room/tour-position')
+  const view = { x: 0, y: 0, width: 620, height: 415, right: 620, bottom: 415 }
+  const box = (l: number, t: number, w: number, h: number) =>
+    ({ l, t, r: l + w, b: t + h, cx: l + w / 2, cy: t + h / 2 })
+  const slider = box(90, 306, 440, 44)
+  const short = {width: 600, height: 93}
+  const above = placeGuide(view, slider, short)
+  expect(above.y + short.height).toBeLessThan(slider.t)
+  const source = box(439, 125, 166, 92)
+  const outline = box(117, 215, 159, 53)
+  const preview = placeGuide(view, source, {width: 348, height: 180}, [outline])
+  expect(preview.x + 348).toBeLessThan(source.l)
+  expect(preview.y + 180).toBeLessThan(outline.t)
+  const phone = {x: 0, y: 130, width: 320, height: 340, right: 320, bottom: 470}
+  const limited = placeGuide(phone, box(6, 128, 306, 410), {width: 300, height: 175})
+  expect(limited.x).toBeGreaterThanOrEqual(0)
+  expect(limited.y).toBeGreaterThanOrEqual(130)
+  expect(limited.y + 175).toBeLessThanOrEqual(phone.bottom)
+})
