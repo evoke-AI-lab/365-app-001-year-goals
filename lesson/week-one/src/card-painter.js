@@ -1,38 +1,123 @@
 import { drawStarling } from '../../room/signature.mjs'
 import sky from '../art/play/sky.webp'
 import cards from '../art/play/postcards.webp'
+import adventures from '../art/play/goal-adventures.webp'
+import encore from '../art/play/goal-encore.webp'
+import { layPaper, stock } from './paper-art.js'
+import { cardPlan, seam, layoutsByName as kind } from './goal-layout.js'
+import { layoutBackground, layoutText } from './layout-art.js'
+import { words } from './goal-start.js'
+import { photoWindow } from './goal-path.js'
 import { sticker, readySheets } from './sticker-book.js'
-import { papers, ratios } from './intent.js'
+import { ratios } from './intent.js'
 import { clamp } from './dom.js'
 import { pad, brush, photoOf, cover, fitText, box, wrap, face } from './local-studio.js'
 let art = []
 const pictures = new Map(),
   graphic = new Map(),
   font = '"Georgia","Times New Roman",serif'
-export const painterReady = Promise.all([photoOf(sky), photoOf(cards), readySheets]).then((v) => (art = v))
+export const painterReady = Promise.all([
+  photoOf(sky),
+  photoOf(cards),
+  photoOf(adventures),
+  photoOf(encore),
+  readySheets,
+]).then((v) => (art = v))
 export const clearArt = () => {
+  imageGeneration++
   pictures.clear()
   graphic.clear()
   inkCache = null
+  bgCache.surface = bgCache.photo = null
 }
+let imageGeneration = 0
 export async function loadPhotos(state) {
-  const desired = new Set(state.layers.map((l) => l.photo).filter(Boolean))
-  for (const k of pictures.keys()) if (!desired.has(k)) pictures.delete(k)
-  await Promise.all(
-    [...desired].filter((url) => !pictures.has(url)).map(async (url) => pictures.set(url, await photoOf(url))),
+  const generation = ++imageGeneration
+  const desired = new Set([...state.layers.map((l) => l.photo), state.coverImage?.photo].filter(Boolean))
+  const fresh = await Promise.all(
+    [...desired].filter((url) => !pictures.has(url)).map(async (url) => [url, await photoOf(url)]),
   )
+  if (generation !== imageGeneration) return
+  for (const k of pictures.keys()) if (!desired.has(k)) pictures.delete(k)
+  for (const [key, img] of fresh) pictures.set(key, img)
 }
+export const photoReady = (s) =>
+  (!s.coverImage || pictures.has(s.coverImage.photo)) && s.layers.every((l) => !l.photo || pictures.has(l.photo))
+export const keepCover = (photo, image) => pictures.set(photo, image)
+export const coverOf = (s) => pictures.get(s.coverImage?.photo)
 export const H = (s) => ratios[s.ratio][2]
-export const seam = (h) => (h === 1080 ? 447 : h === 1350 ? 590 : 890)
-function backdrop(g, i, x, y, w, h) {
+function tile(i) {
+  if (!i) return [art[0], [0, 0, art[0].naturalWidth, art[0].naturalHeight], 0.5]
+  if (i < 4) return [art[1], [4, 512 * (i - 1) + 6, 1016, 501], [0, 0.55, 0.61, 0.55][i]]
+  const index = i - 5
+  return [
+    art[2 + Math.floor(index / 3)],
+    [3, 512 * (index % 3) + 7, 1018, 497],
+    [0.66, 0.57, 0.67, 0.74, 0.72, 0.65][index],
+  ]
+}
+export function backdrop(g, i, x, y, w, h) {
   if (i === 4) {
     g.fillStyle = '#fffdf8'
     g.fillRect(x, y, w, h)
     return
   }
   if (!art.length) return
-  const rect = i ? [4, 512 * (i - 1) + 6, 1016, 501] : null
-  cover(g, i ? art[1] : art[0], x, y, w, h, rect, [0.5, 0.55, 0.61, 0.55][i], 0.5)
+  const [image, rect, focus] = tile(i)
+  cover(g, image, x, y, w, h, rect, focus, 0.5)
+}
+// A portrait window only shows a fraction of a panoramic illustration. Frame
+// the subject (e.g. the panda or the paper plane), then fade into the paper
+// ink above and below it. Do not change the crop of a child's uploaded photo.
+function framedArt(g, s, w, h) {
+  if (!art.length || s.theme === 4) return
+  const i = s.theme
+  const [img, [x, y, a, b]] = tile(i)
+  const focus = [0.65, 0.55, 0.844, 0.626, 0.5, 0.65, 0.61, 0.675, 0.688, 0.682, 0.704][i]
+  const column = s.layout === kind.left || s.layout === kind.arch
+  const aspect = [0.79, 0.86, 0.41, 0.737, 1, 0.89, 0.94, 0.83, 1.035, 0.99, 0.94][i]
+  const height = column ? Math.min(h, w / aspect) : h
+  const scale = Math.min(a / w, b / height)
+  const sw = w * scale,
+    sh = height * scale
+  const sx = x + clamp(focus * a - sw * 0.5, 0, a - sw)
+  const sy = y + (b - sh) * 0.5
+  const top = (h - height) / 2
+  if (top < 1) {
+    g.drawImage(img, sx, sy, sw, sh, 0, 0, w, h)
+    return
+  }
+  const ink = stock(s)[1]
+  g.fillStyle = ink
+  g.fillRect(0, 0, w, h)
+  g.drawImage(img, sx, sy, sw, sh, 0, top, w, height)
+  for (const end of [0, 1]) {
+    const start = top + end * height
+    const direction = end ? -1 : 1
+    const band = Math.min(height * 0.19, top * 1.5)
+    const gradient = g.createLinearGradient(0, start, 0, start + direction * band)
+    gradient.addColorStop(0, ink)
+    gradient.addColorStop(0.48, ink + '6b')
+    gradient.addColorStop(1, ink + '00')
+    g.fillStyle = gradient
+    g.fillRect(0, start - direction, w, direction * (band + 1))
+    if (top < 110) continue
+    g.save()
+    g.fillStyle = '#ffdd8e'
+    g.translate(w * (end ? 0.72 : 0.28), end ? h - top * 0.55 : top * 0.55)
+    for (let n = -2; n <= 2; n++) {
+      g.beginPath()
+      if (n) g.arc(n * 31, 0, 4 / Math.abs(n), 0, 2 * Math.PI)
+      else {
+        g.moveTo(0, -20)
+        g.lineTo(9, 0)
+        g.lineTo(0, 20)
+        g.lineTo(-9, 0)
+      }
+      g.fill()
+    }
+    g.restore()
+  }
 }
 export function wallpaper(i) {
   const c = pad(280, 170),
@@ -42,45 +127,76 @@ export function wallpaper(i) {
     g.fillStyle = '#d7d1bd'
     for (let j = 15; j < 280; j += 20) for (let k = 15; k < 170; k += 20) g.fillRect(j, k, 3, 3)
   }
-  return c.toDataURL('image/jpeg', 0.82)
+  const url = c.toDataURL('image/jpeg', 0.86)
+  c.width = c.height = 1
+  return url
 }
-const bgCache = { id: '', surface: null }
+// The same crop is used in the position control, live card, and every export.
+export function paintCover(ctx, img, placement, w, h, base, safe = [0, 0, w, h]) {
+  const iw = img.naturalWidth,
+    ih = img.naturalHeight
+  if (placement.fit === 'fill') {
+    ctx.drawImage(img, ...photoWindow(iw, ih, w, h, placement), 0, 0, w, h)
+    return
+  }
+  ctx.save()
+  ctx.fillStyle = base
+  ctx.fillRect(0, 0, w, h)
+  ctx.globalAlpha = 0.19
+  cover(ctx, img, 0, 0, w, h)
+  ctx.globalAlpha = 1
+  const [sx, sy, sw, sh] = safe
+  const k = Math.min((sw - 52) / iw, (sh - 65) / ih)
+  const dx = sx + (sw - iw * k) / 2,
+    dy = sy + (sh - ih * k) / 2 - 8
+  ctx.shadowColor = '#17334335'
+  ctx.shadowBlur = 16
+  ctx.shadowOffsetY = 5
+  box(ctx, dx - 11, dy - 11, iw * k + 22, ih * k + 22, 8, '#fffef9')
+  ctx.shadowColor = 'transparent'
+  ctx.drawImage(img, dx, dy, iw * k, ih * k)
+  ctx.restore()
+}
+const bgCache = { id: '', surface: null, photo: null }
 function background(s, g, h) {
-  const key = s.theme + '-' + h
-  if (bgCache.id === key && bgCache.surface && art.length) {
+  const key = [s.theme, h, s.paperStyle, s.paperTint, s.layout].join('-')
+  if (bgCache.id === key && bgCache.photo === s.coverImage && bgCache.surface && art.length) {
     g.drawImage(bgCache.surface, 0, 0)
     return
   }
-  const a = pad(1080, h),
-    ctx = brush(a),
-    t = seam(h),
-    color = papers[s.theme][3]
+  const a = pad(1080, h)
+  paintBackground(s, brush(a), h, false)
+  g.drawImage(a, 0, 0)
+  if (art.length && (!s.coverImage || coverOf(s))) {
+    if (bgCache.surface) bgCache.surface.width = bgCache.surface.height = 1
+    bgCache.id = key
+    bgCache.photo = s.coverImage
+    bgCache.surface = a
+  } else a.width = a.height = 1
+}
+function paintBackground(s, ctx, h, miniature) {
+  const t = seam(h),
+    color = stock(s)[0]
+  const img = s.coverImage && pictures.get(s.coverImage.photo)
+  const illustrated = !!img || s.theme !== 4
   ctx.fillStyle = color
   ctx.fillRect(0, 0, 1080, h)
-  if (s.theme !== 4) {
-    backdrop(ctx, s.theme, 0, 0, 1080, t + 26)
+  if (s.layout) {
+    layoutBackground(ctx, s, cardPlan(s), (g, w, height, safe) => {
+      if (img) paintCover(g, img, s.coverImage, w, height, color, safe)
+      else framedArt(g, s, w, height)
+    })
+  } else if (illustrated) {
+    if (img) paintCover(ctx, img, s.coverImage, 1080, t + 26, color)
+    else backdrop(ctx, s.theme, 0, 0, 1080, t + 26)
     const vignette = ctx.createRadialGradient(146, 107, 0, 146, 107, 530)
-    vignette.addColorStop(0, s.theme === 0 ? '#00082620' : '#00172698')
+    vignette.addColorStop(0, img ? '#041736ad' : s.theme === 0 ? '#00082620' : '#00172698')
     vignette.addColorStop(1, '#00132c00')
     ctx.fillStyle = vignette
     ctx.fillRect(0, 0, 1080, t + 15)
-    ctx.beginPath()
-    let seed = 60703
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-    ctx.moveTo(0, t)
-    for (let x = 0; x <= 1090; x += 2)
-      ctx.lineTo(x, t + Math.sin(x / 44) * 4 + Math.sin(x / 108) * 7 + Math.sin(x / 12) * 1.6 + random() * 5)
-    ctx.lineTo(1080, h)
-    ctx.lineTo(0, h)
-    ctx.closePath()
-    ctx.save()
-    ctx.shadowColor = '#2e130452'
-    ctx.shadowBlur = 10
-    ctx.shadowOffsetY = -6
-    ctx.fillStyle = color
-    ctx.fill()
-    ctx.restore()
   }
+  if (!s.layout) layPaper(ctx, s, t, h, illustrated)
+  if (miniature) return
   ctx.save()
   ctx.fillStyle = '#77591910'
   let v = 123567
@@ -89,17 +205,15 @@ function background(s, g, h) {
     const x = (v / 2147483647) * 1080
     v = (v * 16807) % 2147483647
     const y = (v / 2147483647) * h
-    if (y > t || s.theme === 4) ctx.fillRect(x, y, 1.4, 0.96)
+    if (s.layout || y > t || !illustrated) ctx.fillRect(x, y, 1.4, 0.96)
   }
   ctx.restore()
-  g.drawImage(a, 0, 0)
-  if (art.length) {
-    bgCache.id = key
-    bgCache.surface = a
-  }
 }
 function title(s, g, h) {
-  const [_, fg, accent] = papers[s.theme],
+  const firstLabel = words().firstLabel
+  if (s.layout) return layoutText(g, s, cardPlan(s), cardBrand, firstLabel)
+  const [_, fg, accent] = stock(s),
+    blank = s.theme === 4 && !s.coverImage,
     t = seam(h),
     padL = 76,
     extra = h === 1920,
@@ -111,16 +225,16 @@ function title(s, g, h) {
     g.save()
     g.translate(62, yy)
     g.rotate(-0.067)
-    g.fillStyle = s.theme === 4 ? fg : '#fff6dc'
+    g.fillStyle = blank ? fg : '#fff6dc'
     g.textBaseline = 'middle'
     g.textAlign = 'left'
     const px = fitText(g, s.year.trim(), 351, extra ? 135 : small ? 93 : 113, 'italic 700', font)
     const width = g.measureText(s.year.trim()).width
-    g.shadowColor = s.theme === 4 ? 'transparent' : '#04152b55'
+    g.shadowColor = blank ? 'transparent' : '#04152b55'
     g.shadowBlur = 7
     g.shadowOffsetY = 2
     g.fillText(s.year.trim(), 0, 4)
-    g.strokeStyle = s.theme === 4 ? accent : '#ffce61'
+    g.strokeStyle = blank ? accent : '#ffce61'
     g.lineWidth = 6
     g.lineCap = 'round'
     g.beginPath()
@@ -129,7 +243,7 @@ function title(s, g, h) {
     g.stroke()
     g.restore()
   }
-  const content = t + gap * 0.095
+  const content = t + Math.max(gap * 0.095, s.paperStyle === 2 ? 76 : 0)
   g.fillStyle = accent
   g.textAlign = 'left'
   g.textBaseline = 'middle'
@@ -157,7 +271,21 @@ function title(s, g, h) {
     // A hand-drawn highlight follows the measured number, even after editing.
     const prev = pad(1),
       dummy = brush(prev)
-    const q = wrap(dummy, gt, padL, top, 930, maxH, size, 820, face, 1.21)
+    // Measure using the active font. A slightly smaller heading can prevent a
+    // single trailing Han character without disturbing a deliberate line break.
+    const measure = (px) => wrap(dummy, gt, padL, top, 930, maxH, px, 820, face, 1.21)
+    let q = measure(size)
+    if (!gt.includes('\n') && q.lines.length > 1 && /^\p{Script=Han}$/u.test(q.lines.at(-1))) {
+      const limit = Math.ceil(q.px * 0.88)
+      for (let px = q.px - 1; px >= limit; px--) {
+        const next = measure(px)
+        if (next.lines.length < q.lines.length || [...next.lines.at(-1)].length > 1) {
+          q = next
+          break
+        }
+      }
+      q = measure(q.px)
+    }
     const j = q.lines.findIndex((l) => /\d+/.test(l))
     if (j >= 0) {
       g.font = dummy.font
@@ -173,13 +301,13 @@ function title(s, g, h) {
       g.quadraticCurveTo(x + w * 0.54, y - q.px * 0.079, x + w, y - q.px * 0.025)
       g.stroke()
     }
-    wrap(g, gt, padL, top, 930, maxH, size, 820, face, 1.21)
+    wrap(g, gt, padL, top, 930, maxH, q.px, 820, face, 1.21)
   }
   if (st) {
     const top = t + gap * 0.557
     g.fillStyle = accent
     g.font = '750 ' + (extra ? 36 : 31) + 'px ' + face
-    g.fillText('第一步', padL, top + 27)
+    g.fillText(firstLabel, padL, top + 27)
     g.lineWidth = 2.6
     g.strokeStyle = accent
     const x = extra ? 202 : 186
@@ -213,12 +341,16 @@ function title(s, g, h) {
   g.stroke()
   g.setLineDash([])
   const foot = t + gap * 0.905
-  drawStarling(g, 73, foot - 30, 67)
-  g.fillStyle = fg
-  g.font = '800 35px ' + face
-  g.textAlign = 'left'
-  g.textBaseline = 'middle'
-  g.fillText('DD365', 152, foot + 2)
+  cardBrand(g, foot, fg, accent)
+  if(s.reviewDate){
+    g.save()
+    g.fillStyle=accent
+    g.textAlign='center'
+    g.textBaseline='middle'
+    g.font='650 31px '+face
+    g.fillText(words().reviewStamp+'  '+s.reviewDate.replaceAll('-','.'),519,foot,322)
+    g.restore()
+  }
   if (s.name.trim()) {
     g.save()
     g.translate(994, foot)
@@ -226,16 +358,24 @@ function title(s, g, h) {
     fitText(
       g,
       s.name.trim(),
-      617,
+      s.reviewDate?284:617,
       extra ? 81 : small ? 61 : 71,
       700,
       '"Bradley Hand","Kaiti TC","STKaiti","Segoe Print",' + face,
     )
     g.textAlign = 'right'
-    g.fillText(s.name.trim(), 0, 0, 615)
+    g.fillText(s.name.trim(), 0, 0, s.reviewDate?284:615)
     g.restore()
   }
   g.restore()
+}
+function cardBrand(g, foot, fg, accent) {
+  drawStarling(g, 73, foot - 30, 67)
+  g.fillStyle = fg
+  g.font = '800 35px ' + face
+  g.textAlign = 'left'
+  g.textBaseline = 'middle'
+  g.fillText('DD365', 152, foot + 2)
 }
 function labelSheet(l) {
   const k = l.label + l.color
@@ -322,8 +462,7 @@ export function hit(l, x, y, h, gutter = 10) {
             vx = X - px,
             vy = Y - py
           const t = clamp(((dx - px) * vx + (dy - py) * vy) / (vx * vx + vy * vy || 1), 0, 1)
-          if (Math.hypot(px + t * vx - dx, py + t * vy - dy) < stroke.size / 2 + (gutter * 1080) / l.w)
-            return true
+          if (Math.hypot(px + t * vx - dx, py + t * vy - dy) < stroke.size / 2 + (gutter * 1080) / l.w) return true
         }
     return false
   }
@@ -403,8 +542,9 @@ function drawLayer(g, l, h, tmp) {
   g.translate(l.x, h * l.y)
   g.rotate(toRad(l.r))
   g.shadowColor = '#18233349'
-  g.shadowOffsetY = 5
-  g.shadowBlur = 10
+  const scale = Math.hypot(g.getTransform().a, g.getTransform().b)
+  g.shadowOffsetY = 5 * scale
+  g.shadowBlur = 10 * scale
   const [w, b] = layerSize(l)
   if (l.kind === 'sticker') {
     const c = sticker(l.item)
@@ -416,14 +556,19 @@ function drawLayer(g, l, h, tmp) {
   } else if (l.kind === 'photo') photoLayer(g, l, w, b)
   g.restore()
 }
-export function drawCard(c, s, only = null) {
+export function drawCard(c, s, only = null, miniWidth = 0) {
   const h = H(s)
-  if (c.width !== 1080) c.width = 1080
-  if (c.height !== h) c.height = h
+  const w = miniWidth || 1080,
+    height = Math.round((h * w) / 1080)
+  if (c.width !== w) c.width = w
+  if (c.height !== height) c.height = height
   const g = brush(c)
   g.save()
   g.imageSmoothingQuality = 'high'
-  if (!only) background(s, g, h)
+  if (miniWidth) {
+    g.scale(w / 1080, height / h)
+    paintBackground(s, g, h, true)
+  } else if (!only) background(s, g, h)
   else g.clearRect(0, 0, 1080, h)
   let tmp
   for (const l of s.layers) {

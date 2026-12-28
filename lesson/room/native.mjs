@@ -10,8 +10,10 @@ function target(op) {
   )
 }
 export function nativeFor(spec) {
-  const current = () =>
-    spec.alternate && document.querySelector(spec.alternate.when) ? { ...spec, ...spec.alternate } : spec
+  const current = () => {
+    const mode = [spec.movie, spec.practice, spec.alternate].find((x) => x && document.querySelector(x.when))
+    return mode ? { ...spec, ...mode } : spec
+  }
   async function fire(path) {
     if (!path) return false
     for (const part of path.split('>')) {

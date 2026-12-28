@@ -1,6 +1,8 @@
 // icons: NotebookTabs MessageCircle CheckCheck ShieldCheck Heart CalendarDays Footprints ImageDown CircleCheckBig CloudMoon
 import { $, $$, on, panel, btn, esc, icon, dl, pngFile, tell } from './dom.js'
-import { scene, codes, ratios, presets, limits, dayISO, dayOK } from './intent.js'
+import { scene, codes, ratios, presets, dayISO, dayOK } from './intent.js'
+import { textField, watchFields } from './goal-fields.js'
+import { downloadCheck } from './goal-start.js'
 import { takePhoto, takeVoice } from './local-studio.js'
 import { drawCard, cardThumb } from './card-painter.js'
 
@@ -25,7 +27,7 @@ export function templateBook(s, apply) {
     d,
   )
 }
-export function shareCard(s, change) {
+export function shareCard(s, change, t, poster) {
   const d = panel(
     '下載及分享',
     `<div class="gExport"><canvas aria-label="將會分享的卡片預覽"></canvas>
@@ -35,6 +37,8 @@ export function shareCard(s, change) {
  <div class="gAssure">${icon('ShieldCheck', 20)}<span>只分享預覽中的卡面。圖片不會包含私人記錄、錄音或隱藏圖層。</span></div>
  <p class="wminor">分享前請檢查卡上的相片、署名和文字，避免公開真名或學校資料。</p>
  <div class="gOutDo">${btn('gPNG', '下載 PNG', 'ImageDown', 'fill') + btn('gNative', '分享圖片', 'Share2', 'pale')}</div>
+ <div class="gExportSave"><span>${esc(t.exportTip)}</span>${downloadCheck(t)}${btn('gSaveNow', t.stampSave, 'Save', 'ghost')}</div>
+ <button type="button" class="gpVia" data-w="gOutPoster" aria-haspopup="dialog">${icon('LayoutGrid', 23)}<span><b>${t.poster}</b><small>${t.posterBoth}</small></span>${icon('ChevronRight')}</button>
  <p class="wminor gHow" role="status"></p></div></div>`,
     'gShareDialog',
   )
@@ -78,6 +82,7 @@ export function shareCard(s, change) {
   }
   on(
     {
+      gOutPoster: () => poster(change(current) || s, t, c),
       gOutRatio: (v) => {
         current = +v
         return update()
@@ -111,27 +116,28 @@ function short(iso) {
   return d.getMonth() + 1 + '/' + d.getDate()
 }
 const statuses = ['未記錄', '已嘗試', '需要幫助', '休息']
-export function weekBook(project, save) {
+export function weekBook(project, save, t) {
   const read = () => project.read().week
   const update = (v, key = '') => {
     const s = project.read()
     project.commit({ ...s, week: { ...s.week, ...v } }, key)
   }
   function input(k, title, ph, more = false) {
-    const attrs = `data-week="${k}" maxlength="${limits[k]}" autocomplete="off" placeholder="${ph}"`
-    return `<label class="gText"><span>${title}</span>${more ? `<textarea ${attrs}>${esc(read()[k])}</textarea>` : `<input ${attrs} value="${esc(read()[k])}">`}</label>`
+    return textField(k, title, ph, read()[k], more ? 2 : 0, 'week')
   }
   const d = panel(
     '七日後，再打開',
-    `<div class="gPrivate">${icon('LockKeyhole', 17)} 本頁只供自己參考，不會印在卡上。</div>
+    `<div class="gPrivate">${icon('LockKeyhole', 17)} ${esc(t.journalTip)}</div>
  <div class="gEntry">${icon('Target', 26)}<div><b>${esc(project.read().goal || '我想做到的事')}</b><p>${esc(project.read().step || '先試一小步。')}</p></div></div>
  <div class="gStages" role="group" aria-label="七日記錄">${['先想一想', '每天嘗試', '回顧'].map((n, i) => btn('gwTab', n, '', 'ghost', i)).join('')}</div>
  <div class="gPage"></div>`,
     'gWeek',
-    btn('gwSave', '下載工作檔', 'Save') + btn('gwNext', '下一步', 'ArrowRight', 'fill'),
+    btn('gwSave', '儲存進度', 'Save') + btn('gwNext', '下一步', 'ArrowRight', 'fill'),
   )
+  $('.wfoot', d).insertAdjacentHTML('beforebegin', downloadCheck(t))
   const area = $('.gPage', d),
     next = $('[data-w=gwNext] span', d)
+  watchFields(area)
   let stage = read().days.some((v) => v) ? 1 : 0,
     day = -1
   function show(i = stage) {
@@ -156,7 +162,7 @@ export function weekBook(project, save) {
       area.innerHTML = `<div class="gReflection"><b>${short(date)} 至 ${short(shift(date, 6))}</b><p>${w.days.filter((v) => v === 1).length} 天有嘗試　·　${w.days.filter((v) => v === 2).length} 天需要幫助　·　${w.days.filter((v) => v === 3).length} 天休息</p></div>
    <div class="gFields">${input('review', '哪次嘗試最有用？為甚麼？', '說說你還記得的一點進步。', true)}
    ${input('next', '下一次你會改變甚麼？', '將第一步再細分，或者試另一個方法。', true)}</div>
-   <p class="wminor">想在七天後回顧？請按「下載工作檔」儲存記錄。下次可在「檔案」中重新開啟。</p>`
+   <p class="wminor">想在七天後回顧？請按「儲存進度」儲存記錄。下次可在「檔案」中重新開啟。</p>`
   }
   function commitDate() {
     if (!read().start) update({ start: dayISO() })

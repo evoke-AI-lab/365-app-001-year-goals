@@ -23,7 +23,7 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
     const prompt = [a.ask, a.doIt, a.explain][position][lang]
     const artwork = `<div class="emblem" aria-hidden="true"><i></i><i></i><img src="${icon}" alt=""></div>`
     return `<section class="board ${covered ? 'is-covered' : ''}" aria-label="${t.board}">
-   <div class="bt"><img class="bt-logo" alt="DD365" src="${brand}"><div class="board-name">${a.id}　/　${text(a.title[lang])}</div><div class="moving">${[0, 1, 2].map((j) => `<i class="${j <= position ? 'passed' : ''}"></i>`).join('')}</div></div>
+   <div class="bt"><img class="bt-logo" alt="DD365" src="${brand}"><div class="board-name">${a.day}　/　${text(a.title[lang])}</div><div class="moving">${[0, 1, 2].map((j) => `<i class="${j <= position ? 'passed' : ''}"></i>`).join('')}</div></div>
    <div class="screen ${writing && !covered ? 'drawing' : ''}">
     ${
       covered
@@ -184,6 +184,10 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
     if (stopped) return
     stopped = true
     clearInterval(tick)
+    detach()
+    leave(position)
+  }
+  function detach() {
     const all = windows.slice()
     windows = []
     for (const { root, wnd, keys, pageHide, resize } of all) {
@@ -195,7 +199,6 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
       root.replaceChildren()
       if (wnd !== window && !wnd.closed) wnd.close()
     }
-    leave(position)
   }
   function act(key) {
     if (stopped) return
@@ -286,5 +289,10 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
     }
     paint()
   }
-  return { attach, act, stop }
+  function moveHere(el) {
+    if (stopped) return
+    detach()
+    attach(el)
+  }
+  return { attach, act, stop, moveHere }
 }
