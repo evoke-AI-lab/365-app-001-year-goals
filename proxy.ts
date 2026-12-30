@@ -48,7 +48,7 @@ function allowed(req: NextRequest) {
     "font-src 'self' data: blob:",
     "img-src 'self' data: blob:",
     "media-src 'self' data: blob:",
-    "worker-src blob:",
+    "worker-src 'self' blob:", // 'self' is for PDF.js, when the app asks the AI about files
     "connect-src 'self' blob: data:" + (dev ? ' ws: wss:' : ''),
     "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
   ].join('; ')
