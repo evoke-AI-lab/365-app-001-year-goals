@@ -1,3 +1,4 @@
+import { drawStarling } from '../../room/signature.mjs'
 import hk from '../art/play/stickers.webp'
 import pets from '../art/play/pet.webp'
 import hobbies from '../art/play/hobby.webp'
@@ -113,6 +114,13 @@ function word(g, i) {
     b = accents[k % 8]
   g.translate(160, 160)
   g.rotate(k % 2 ? 0.072 : -0.074)
+  if (i === 61) {
+    box(g, -149, -67, 298, 134, 46, '#fff', '#eef7f5', 4)
+    drawStarling(g, -123, -45, 246)
+    flower(g, 111, -58, 25, 4, 'white', 0.39)
+    flower(g, 111, -58, 19, 4, '#ffbf24', 0.33)
+    return
+  }
   if (k % 4 === 0 || k % 4 === 3) {
     box(g, -148, -73, 296, 146, k % 4 === 0 ? 62 : 26, 'white')
     box(g, -137, -62, 274, 124, k % 4 === 0 ? 56 : 19, a)

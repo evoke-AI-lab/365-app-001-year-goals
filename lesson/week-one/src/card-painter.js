@@ -381,13 +381,8 @@ function title(s, g, h) {
   }
   g.restore()
 }
-function cardBrand(g, foot, fg, accent) {
-  drawStarling(g, 73, foot - 30, 67)
-  g.fillStyle = fg
-  g.font = '800 35px ' + face
-  g.textAlign = 'left'
-  g.textBaseline = 'middle'
-  g.fillText('DD365', 152, foot + 2)
+function cardBrand(g, foot) {
+  drawStarling(g, 73, foot - 31, 172)
 }
 function labelSheet(l) {
   const k = l.label + l.color

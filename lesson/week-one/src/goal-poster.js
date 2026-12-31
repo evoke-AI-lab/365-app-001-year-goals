@@ -15,7 +15,7 @@ import { swipePages } from './goal-swipe.js'
 const total = posterStyles.length
 const wrap = (i) => (i + total) % total
 function fileStem(style, page, all) {
-  const stem = 'DD365-2027-A4-' + style
+  const stem = 'OpenStarling365-2027-A4-' + style
   if (page.mode === 'month') return stem
   if (page.whole) return stem + '-week-year'
   const suffix = all ? 'year' : String(page.index + 1).padStart(2, '0')
@@ -86,7 +86,7 @@ function studioMarkup(t, b, canName, blank) {
         <p class="gpRemember">${t.saveTip}</p>
       </div>
       <div class="gpFooter">
-        <p class="gpSaveNote" role="status"><span>${esc(t.stampHint)}</span><strong>${esc(t.stampDirty)}</strong></p>
+        <p class="gpSaveNote" role="status">${t.device?'<span data-dystatus>'+esc(t.stampHint)+'</span>':'<span>'+esc(t.stampHint)+'</span><strong>'+esc(t.stampDirty)+'</strong>'}</p>
         ${downloadCheck(t)}
         <div class="gpSave">${btn('sbSave', t.stampSave, 'Save', '', '', 'title="' + esc(t.saveTitle) + '"')}${btn('gpToPrint', a.preview, 'Printer', 'fill')}</div>
       </div>
@@ -183,6 +183,14 @@ const usableBlank = (s) =>
 // switching between the stamp palette and the print/layout controls.
 export function posterStudio(s, t, source, b, tools) {
   initChoices(b, s)
+  let lastSettings = JSON.stringify(b)
+  function remember() {
+    if (!t.device) return
+    const next = JSON.stringify(b)
+    if (next === lastSettings) return
+    lastSettings = next
+    tools.project.saveOptions()
+  }
   const { project } = tools,
     a = t.posterCalendar
   let stamping = tools.stamping,
@@ -297,6 +305,7 @@ export function posterStudio(s, t, source, b, tools) {
     $('[data-w=gpPrint]', d).setAttribute('aria-label', t.printNow + ' · ' + sheetCount(t, n))
   }
   function refresh(position = false) {
+    remember()
     const page = active()
     d.dataset.view = stamping ? 'ink' : 'print'
     d.dataset.mode = b.mode
@@ -349,6 +358,7 @@ export function posterStudio(s, t, source, b, tools) {
     const old = b.design,
       focused = slides[old] === document.activeElement
     b.design = next
+    remember()
     describe()
     render(old)
     render(next)
@@ -491,7 +501,7 @@ export function posterStudio(s, t, source, b, tools) {
       },
       gpCuts: () =>
         dl(
-          'DD365-2027-stickers-' + (style() === 'outline' ? 'mono' : 'color') + '.pdf',
+          'OpenStarling365-2027-stickers-' + (style() === 'outline' ? 'mono' : 'color') + '.pdf',
           stickersPDF(t, style() === 'outline'),
         ),
       sbMode: (v) => {
@@ -503,6 +513,7 @@ export function posterStudio(s, t, source, b, tools) {
       },
       sbInk: (v) => {
         b.ink = +v
+        remember()
         checkOnly(d, 'sbInk', b.ink)
       },
       sbCell: (v, el) => stamp(+v, el),

@@ -8,6 +8,8 @@ import {
   takePhoto,
   readProject,
   writeProject,
+  workValue,
+  mediaCheck,
   checkPhotos,
   mapPoint,
   pad,
@@ -47,13 +49,16 @@ import {
 import { stickerIcon } from './sticker-book.js'
 import { shareCard, weekBook, templateBook } from './goals-sheets.js'
 import { cardLanguage, words, guidePage, ribbon, footer, paperPicker, downloadCheck } from './goal-start.js'
-import { chooseGoal, matchChoice, sampleFor, personalise } from './goal-path.js'
+import { chooseGoal, matchChoice, sampleFor, personalise, groupFor, groups } from './goal-path.js'
+import { looks, applyLook, maySuggest, entryLook, entryTopic, startTopic } from './goal-looks.js'
 import { cardPlan, fieldAt, withLayout } from './goal-layout.js'
 import { coverPhoto, adjustCover } from './cover-photo.js'
 import { posterStudio } from './goal-poster.js'
 import { swipePages } from './goal-swipe.js'
 import { textField, watchFields } from './goal-fields.js'
 import { reviewDate } from './goal-start.js'
+import { attachDaily } from './day-room.js'
+import { copy as dailyCopy } from './day-screen.js'
 const editor = () => words().editor
 const tabs = ['PenLine', 'Sticker', 'Paintbrush', 'Layers3']
 const tools = () =>
@@ -70,10 +75,16 @@ const openCode = () => Math.max(0, codes.indexOf(location.hash.slice(1).toUpperC
 // Explicit template links still open their original example.
 const entry = new URLSearchParams(location.search)
 const studio = ['prepare', 'task', 'step', 'edit'].some((k) => entry.has(k)) ? null : entry.get('studio') || ''
-let phase = openCode() === 0 && studio !== null ? 0 : -1
+// A local gallery link can start a fresh example only. It never opens or
+// replaces a personal workspace, a teaching link, or a saved legacy template.
+const galleryId = studio === 'gallery' && openCode() === 0 ? entryLook(entry.get('look')) : null
+const initialTopic = studio === 'goals' && openCode() === 0 ? entryTopic(entry.get('topic')) : null
+// Browsing a category is local to the chooser. It must not mark a card dirty.
+let topicView = null
+let phase = galleryId !== null || initialTopic !== null ? 1 : openCode() === 0 && studio !== null ? 0 : -1
 let paperTab = studio === 'layouts' ? 2 : 0,
   photoTicket = 0
-// Keep print choices through edits of one card. No browser storage and no
+// Keep print choices through edits of one card, with no
 // carry-over when someone starts a new card or opens another pupil's work.
 let posterChoices =
   studio === 'stamps' || studio === 'poster'
@@ -87,10 +98,17 @@ const guiding = () => phase >= 0
 // An anchor click only requests a download. Safari can still cancel it.
 // Only the pupil can confirm the copy, and only for this exact revision.
 let pendingDownload = null
-const project = timeline(scene(openCode()), (_, cause) => {
+let daily
+const initialCard = initialTopic !== null ? startTopic(scene(0), initialTopic, cardLanguage())
+  : galleryId === null ? scene(openCode()) : applyLook(scene(0), galleryId, cardLanguage())
+const project = timeline(initialCard, (value, cause) => {
+  daily?.changed(value,cause)
   window.dispatchEvent(new CustomEvent('dd365:project',{detail:{channel:'goal',dirty:project.dirty()}}))
   sync()
-  if (cause === 'history' || cause === 'reset') reload()
+  if (cause === 'history' || cause === 'reset') {
+    topicView = null
+    reload()
+  }
 })
 let tab = 0,
   collection = 0,
@@ -148,6 +166,7 @@ $('#app').innerHTML =
   `<main class="gMain" data-dd365-follow-language aria-label="${editor().main}">
  <div class="gBoard">
  <div class="gTop"><div class="gUndo">${opt('gUndo', editor().undo, 'Undo2', 'ghost', '', 'disabled')}${opt('gRedo', editor().redo, 'Redo2', 'ghost', '', 'disabled')}</div>
+ <button type="button" class="dyBadge" data-w="gDaily" aria-haspopup="dialog" hidden></button>
  <button data-w="gFormat" class="gRatio" aria-label="${editor().changeSize}"></button>
  ${btn('gView', editor().expand, 'Maximize2', 'ghost')}</div>
  <div id="gFrame">
@@ -177,6 +196,11 @@ function progressNotice() {
   if (!dirty || pendingDownload !== read()) pendingDownload = null
   document.body.classList.toggle('gPendingDownload', !!pendingDownload)
   const note = $('.gWorkNotice')
+  if (daily?.active()) {
+    document.body.classList.remove('gUnsaved')
+    daily.update()
+    return
+  }
   note.hidden = !dirty
   const t = words()
   if (dirty && note.lang !== cardLanguage()) {
@@ -347,7 +371,7 @@ function writing() {
   const s = read(),
     i = codes.indexOf(s.code),
     t = words()
-  if (guiding()) return guidePage(phase, s, mini, field, () => paperPicker(s, texture, paperTab))
+  if (guiding()) return guidePage(phase, s, mini, field, () => paperPicker(s, texture, paperTab), topicView ?? groupFor(s.goal, cardLanguage()))
   return `<div class="gEditTools">${btn('gGuide', t.begin, 'Sparkles', 'pale')}${btn('gToPaper', t.editPaper, 'Palette')}</div>
  <button class="gPick" data-w="gTemplates"><span class="gPic"><img alt="" src="${s.coverImage?.photo || texture[s.theme]}"></span>
  <span><small>${editor().template}</small><b>${sampleFor(s) ? editor().sampleNames[i] + (i === 0 ? editor().project : '') : t.myCard}</b></span>
@@ -916,10 +940,21 @@ function format() {
     d,
   )
 }
+const withPoster = s => posterChoices.ink ? { ...s, stamps: { ...s.stamps, book: {...posterChoices} } } : s
+async function validateCard(value,check) {
+  const s = parseScene(value,check)
+  await checkPhotos(s.layers.map(l => l.photo).concat(s.week.photo, s.coverImage?.photo))
+  return s
+}
+async function readSnapshot(text) {
+  const packet=JSON.parse(text)
+  if (packet.dd365!==workValue(null).dd365 || packet.version!==3) throw Error('format')
+  return validateCard(packet.value, mediaCheck)
+}
 function save() {
   const s = read()
-  const work = posterChoices.ink ? { ...s, stamps: { ...s.stamps, book: posterChoices } } : s
-  if (!writeProject(work, '年度目標設定') || read() !== s) return
+  if (!writeProject(withPoster(s), '年度目標設定') || read() !== s) return
+  if (daily?.active()) return tell(dailyCopy().localBackup)
   if (!project.dirty()) return tell(words().saved)
   pendingDownload = s
   progressNotice()
@@ -929,8 +964,9 @@ function confirmDownload() {
   project.saved()
   tell(words().confirmedDownload)
 }
-async function startCard(s) {
-  if (!(await project.mayLeave())) return false
+async function startCard(s, restored=false, recovering=false) {
+  if (!restored && daily?.active() && !(await daily.allowReplace())) return false
+  if (!restored && !(await project.mayLeave())) return false
   if (document.body.classList.contains('gExpand')) view()
   phase = -1
   paperTab = 0
@@ -941,7 +977,9 @@ async function startCard(s) {
   tab = 0
   action = null
   precision = 0
-  project.reset(s)
+  project.reset(s,restored,recovering)
+  if (restored) await reload()
+  if (daily?.active() || restored) return true
   try {
     history.replaceState(null, '', '#' + s.code)
   } catch {}
@@ -949,11 +987,7 @@ async function startCard(s) {
 }
 function loadCard(d, after) {
   return readProject(
-    async (v, check) => {
-      const s = parseScene(v, check)
-      await checkPhotos(s.layers.map((l) => l.photo).concat(s.week.photo, s.coverImage?.photo))
-      return s
-    },
+    validateCard,
     async (s) => {
       if ((d && !d.open) || !(await startCard(s))) return
       d?.close()
@@ -989,9 +1023,8 @@ function files() {
             editor().clear,
           )
         ) {
-          project.saved()
-          await startCard(scene(4))
-          d.close()
+          if (!daily?.active()) project.saved()
+          if (await startCard(scene(4))) d.close()
         }
       },
     },
@@ -1052,9 +1085,10 @@ function newInk() {
   tool = tool === 'eraser' ? 'pen' : tool
   appendLayer(freshInk())
 }
-const chooseTemplate = () => templateBook(read(), (i) => startCard(scene(i)))
+const chooseTemplate = () => templateBook(read(), (i) => startCard(scene(i)), openGallery)
 function goPhase(v) {
   if (document.body.classList.contains('gExpand')) view()
+  topicView = null
   phase = +v
   tab = selected = 0
   render()
@@ -1090,6 +1124,42 @@ function addCover() {
     }
   })
 }
+function openGallery() {
+  if (!ready || !photoReady(read()) || $('dialog[open]')) return
+  const current = read(), lang = cardLanguage(), t = words(), info = t.gallery
+  const examples = maySuggest(current)
+  const cards = looks.map((_,i) => applyLook(current, i, lang))
+  const message = examples ? info.hint : info.keep + (current.coverImage ? ' ' + info.photo : '')
+  const body = `<p class="gLookHelp" id="gLookHint">${esc(message)}</p>
+    <div class="gLookGrid" style="--lookRatio:1080 / ${H(current)}">
+      ${cards.map((s,i) => {
+        const title = t.papers[s.theme]
+        const active = !current.coverImage && ['layout','theme','paperTint','paperStyle'].every(k => current[k] === s[k])
+        return `<button type="button" data-w="gLook" data-v="${i}" aria-pressed="${!!active}"
+           aria-label="${esc([info.choose, title, t.layouts[s.layout], ...(examples ? [s.goal] : [])].join(' · '))}">
+          <canvas aria-hidden="true"></canvas><span>${esc(title)}</span>${active ? icon('Check',18) : ''}
+        </button>`
+      }).join('')}
+    </div>`
+  const dialog = panel(info.title, body, 'gLookSheet')
+  dialog.setAttribute('aria-describedby', 'gLookHint')
+  for (const [i,c] of $$('.gLookGrid canvas',dialog).entries()) drawCard(c,cards[i],null,432)
+  on({gLook:(v) => {
+    const card = cards[+v]
+    if (!card || current !== read()) return dialog.close()
+    photoTicket++
+    dialog.close()
+    project.commit(card)
+    if (current.coverImage) loadPhotos(card)
+    paperTab = 0
+    if (examples && guiding()) goPhase(1)
+    else {
+      render(true)
+      $('[data-w=gGallery]',tray)?.focus({preventScroll:true})
+      tell(info.styled)
+    }
+  }},dialog)
+}
 const openBook = () => openPoster(true)
 on({
   gUndo: () => project.go(),
@@ -1098,6 +1168,7 @@ on({
   gFile: files,
   gResume: () => loadCard(),
   gSaveNow: save,
+  gDaily: () => daily?.open(),
   gConfirmDownload: confirmDownload,
   gFormat: format,
   gView: view,
@@ -1109,10 +1180,19 @@ on({
   gNext: () => {
     if (phase < 2) return goPhase(phase + 1)
     pickTab(0, 0)
+    if (daily?.active()) return daily.today()
     tell(words().continueArt)
     $('[data-w=gTab]')?.focus({ preventScroll: true })
   },
-  gTopic: (v, b) => changed(b, chooseGoal(read(), +v, cardLanguage())),
+  gGoalGroup: (v,b) => {
+    if (!groups[+v] || phase !== 1) return
+    topicView = +v
+    changed(b, null)
+  },
+  gTopic: (v, b) => {
+    topicView = null
+    changed(b, chooseGoal(read(), +v, cardLanguage()))
+  },
   gFirst: (v, b) => {
     const t = words(),
       choice = matchChoice(read().goal, cardLanguage())
@@ -1145,6 +1225,7 @@ on({
   },
   gPaperStyle: (v, b) => changed(b, +v === read().paperStyle ? null : { ...read(), paperStyle: +v }),
   gPaperTint: (v, b) => changed(b, +v === read().paperTint ? null : { ...read(), paperTint: +v }),
+  gGallery: openGallery,
   gUpload: addCover,
   gNoCover: () => {
     photoTicket++
@@ -1269,6 +1350,7 @@ export function extend() {
   const languageChange = new MutationObserver(() => {
     if (lang !== cardLanguage() && ready) {
       lang = cardLanguage()
+      daily?.languageChanged()
       localiseTools()
       sync()
       render(true)
@@ -1299,7 +1381,24 @@ export function extend() {
     localiseTools()
     sync()
     render()
+    daily=attachDaily({
+      project, save, start:startCard, decode:readSnapshot, entry,
+      ink:()=>posterChoices.ink,
+      pack:value=>JSON.stringify({...workValue(withPoster(value)),locale:cardLanguage()}),
+      resume:(card,guide)=>{
+        if (!guide) pickTab(0,0)
+        else goPhase(sampleFor(card) ? 0 : !card.goal.trim() ? 1 : 2)
+      },
+      week:()=>weekBook(project,save,words()),
+      book:()=>{
+        const date=new Date()
+        posterChoices.mode='day'
+        posterChoices.day=date.getFullYear()===2027?date.getMonth():0
+        return openBook()
+      },
+    })
     document.body.dataset.ready = 'yes'
+    if (studio === 'gallery' && openCode() === 0 && galleryId === null) openGallery()
     if (studio === 'stamps') openBook()
     if (studio === 'poster') openPoster()
   })

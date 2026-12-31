@@ -11,7 +11,7 @@ export function mount(extend) {
     if (host.nextElementSibling?.classList.contains('wstrip')) return
     const item = page(id)
     const details = $('.mastname>span,.mast .brand>span')
-    if (details) details.textContent = 'DD365　/　' + item.no
+    if (details) details.textContent = 'Open Starling 365　/　' + item.no
     const home = $('.mast .logo')
     if (false)
       home.outerHTML = `<a class="logo" href="./index.html" aria-label="返回第一週">${brand}</a>`

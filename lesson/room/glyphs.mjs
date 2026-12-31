@@ -1,4 +1,4 @@
-// 24-unit optical grid, 1.9-unit strokes, round terminals. Drawn for DD365.
+// 24-unit optical grid, 1.9-unit strokes, round terminals. Drawn for the 365 classroom tools.
 const shapes = {
   tour: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM8.8 9a3.25 3.25 0 1 1 5 2.75c-1.25.75-1.8 1.2-1.8 2.35M12 17.4h.01',
   locate: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 1v4m0 14v4M1 12h4m14 0h4m-9 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',

@@ -77,7 +77,7 @@ export function parseCalendar(value) {
       throw Error('stamp bookmark')
     result.last = { mode: last.mode, page: last.page, ink: last.ink }
   }
-  // Optional v3 bookmark. Only explicit work-file saves carry these choices.
+  // Optional v3 bookmark. Included in explicit file exports and opted-in local snapshots.
   if (value.book !== undefined) {
     const b = value.book
     const inRange = (n, end) => Number.isInteger(n) && n >= 0 && n < end
