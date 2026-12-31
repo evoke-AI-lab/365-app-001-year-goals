@@ -2,7 +2,7 @@ import { esc, icon, btn } from './dom.js'
 import { paperTints, ratios } from './intent.js'
 import { cardLanguage, words } from './goal-words.js'
 import { stock, stockSample } from './paper-art.js'
-import { matchChoice, sampleFor, topicStickers } from './goal-path.js'
+import { groups, matchChoice, sampleFor, topicStickers } from './goal-path.js'
 
 export { cardLanguage, words }
 export const downloadCheck = (t) =>
@@ -61,6 +61,10 @@ export function paperPicker(s, texture, mode, heading = false) {
     </div>
     <p class="gSmallPrint">${icon('LockKeyhole', 15)}<span>${t.privacy} ${t.formats}</span></p>`
   return `<section class="gChooser">${heading ? '<h2>' + t.paper + '</h2>' : ''}
+    <button class="gAllLooks" type="button" data-w="gGallery" aria-haspopup="dialog">
+      <span aria-hidden="true">${[6,8,7].map(i => `<img alt="" src="${texture[i]}">`).join('')}</span>
+      <strong>${t.gallery.button}</strong>${icon('ArrowRight',18)}
+    </button>
     <div class="gPaperMode" role="group" aria-label="${t.paper}">
       ${tab('gWallMode', 0, t.art, mode === 0, 'Images')}${tab('gWallMode', 2, t.layout, mode === 2, 'LayoutGrid')}${tab('gWallMode', 1, t.design, mode === 1, 'Palette')}
     </div>
@@ -79,21 +83,22 @@ export function footer(phase, s) {
 export function reviewDate(s){
  return `<label class="gText gReviewDate"><span>${words().reviewDate}</span><input type="date" data-review-date min="1900-01-01" max="9998-12-31" value="${esc(s.reviewDate||'')}"></label>`
 }
-export function guidePage(phase, s, mini, field, showPapers) {
+export function guidePage(phase, s, mini, field, showPapers, group) {
   const t = words(),
     chosen = matchChoice(s.goal, cardLanguage()),
     sample = sampleFor(s)
-  const goals = () => `<div class="gTopics" role="group" aria-label="${t.titles[1]}">
-    ${t.choices
-      .map(
-        (
-          { label, goal },
-          i,
-        ) => `<button type="button" data-w="gTopic" data-v="${i}" aria-pressed="${chosen === i}">
-      <img src="${mini(topicStickers[i])}" alt=""><strong>${label}</strong><span>${goal}</span>${chosen === i ? check() : ''}</button>`,
-      )
-      .join('')}
-   </div>${field('goal', t.words, t.goalHint, 2, sample ? '' : s.goal)}`
+  const goals = () => `
+    <div class="gPaperMode gGoalGroups" role="group" aria-label="${esc(t.topicCategory)}">
+      ${t.topicGroups.map((name,i) => `<button type="button" data-w="gGoalGroup" data-v="${i}"
+        aria-pressed="${i === group}">${esc(name)}</button>`).join('')}
+    </div>
+    <div class="gTopics" role="group" aria-label="${esc(t.topicGroups[group])}">
+      ${groups[group].map(i => {
+        const { label, goal } = t.choices[i]
+        return `<button type="button" data-w="gTopic" data-v="${i}" aria-pressed="${chosen === i}">
+          <img src="${mini(topicStickers[i])}" alt=""><strong>${esc(label)}</strong><span>${esc(goal)}</span>${chosen === i ? check() : ''}</button>`
+      }).join('')}
+    </div>${field('goal', t.words, t.goalHint, 2, sample ? '' : s.goal)}`
   const actions = () => `<div class="gMyAim">${icon('Target', 22)}<strong>${esc(s.goal)}</strong></div>
    <div class="gActions" role="group" aria-label="${t.titles[2]}">
     ${(t.choices[chosen]?.steps || t.starters)

@@ -7,11 +7,11 @@ import { takePhoto, takeVoice } from './local-studio.js'
 import { drawCard, cardThumb } from './card-painter.js'
 
 const gallery = []
-export function templateBook(s, apply) {
+export function templateBook(s, apply, browse) {
   const t = words()
   const d = panel(
     t.editor.chooseTemplate,
-    `<div class="gBooklist">${presets
+    `<button type="button" data-w="gBrowseLooks" class="gAllLooks">${icon('LayoutGrid',21)}<strong>${esc(t.gallery.button)}</strong>${icon('ArrowRight',18)}</button><div class="gBooklist">${presets
       .map((_, i) => {
         gallery[i] ??= cardThumb(scene(i), 388)
         return `<button type="button" data-w="gSelectT" data-v="${i}" aria-pressed="${codes[i] === s.code}"><div><img alt="" src="${gallery[i]}">${i === 4 ? icon('Plus', 42) : ''}</div><b>${t.editor.sampleNames[i]}</b><span>${t.editor.captions[i]}</span></button>`
@@ -21,6 +21,10 @@ export function templateBook(s, apply) {
   )
   on(
     {
+      gBrowseLooks: () => {
+        d.addEventListener('close',browse,{once:true})
+        d.close()
+      },
       gSelectT: async (v) => {
         if (await apply(+v)) d.close()
       },
@@ -67,7 +71,7 @@ export function shareCard(s, change, t, poster) {
     try {
       const blob = await pngFile(c)
       if (!d.open || run !== gen) return
-      name = 'DD365-目標卡-' + c.width + 'x' + c.height + '.png'
+      name = 'OpenStarling365-目標卡-' + c.width + 'x' + c.height + '.png'
       file = new File([blob], name, { type: 'image/png' })
       download.disabled = false
       try {
@@ -127,7 +131,7 @@ export function weekBook(project, save, t) {
   }
   const d = panel(
     t.editor.journal,
-    `<div class="gPrivate">${icon('LockKeyhole', 17)} ${esc(t.journalTip)}</div>
+    `<div class="gPrivate">${icon('LockKeyhole', 17)} ${t.device?'<span data-dystatus role="status">'+esc(t.stampHint)+'</span>':esc(t.journalTip)}</div>
  <div class="gEntry">${icon('Target', 26)}<div><b>${esc(project.read().goal || t.editor.myAim)}</b><p>${esc(project.read().step || t.editor.smallStep)}</p></div></div>
  <div class="gStages" role="group" aria-label="${t.editor.sevenDays}">${t.editor.stages.map((n, i) => btn('gwTab', n, '', 'ghost', i)).join('')}</div>
  <div class="gPage"></div>`,

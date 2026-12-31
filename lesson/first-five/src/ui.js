@@ -23,7 +23,7 @@ export function btn(id, label, icon = '', cls = '', attrs = '') {
   return `<button type="button" data-do="${id}" class="${cls}" aria-label="${esc(label)}" ${cls.includes('sq') ? 'title="' + esc(label) + '"' : ''} ${attrs}>${icon ? ic(icon) : ''}${cls.includes('sq') ? '' : '<span>' + esc(label) + '</span>'}</button>`
 }
 export function mark() {
-  return `<span class="wordmark">${brand} DD365</span>`
+  return `<span class="wordmark">${brand} Open Starling 365</span>`
 }
 let undoKey,
   saveKey,
@@ -36,7 +36,7 @@ export function frame({ body, tools = '', more = '', instructions, extra = '', n
   const returnable = false
   $('#app').innerHTML = `<header class="mast"><div class="mastrow">
    ${nav && returnable ? '<a class="logo" href="./index.html" aria-label="返回應用目錄" title="返回應用目錄">' + brand + '</a>' : '<span class="logo">' + brand + '</span>'}
-   <div class="mastname"><h1>${meta.name}</h1><span>DD365 &nbsp; / &nbsp; ${meta.no}</span></div>
+   <div class="mastname"><h1>${meta.name}</h1><span>Open Starling 365 &nbsp; / &nbsp; ${meta.no}</span></div>
    <div class="tools" id="tools">${tools}</div>
    ${instructions ? btn('help', '使用方法', 'CircleHelp', 'sq flat') : ''}
    ${more ? btn('files', '檔案及更多', 'Menu', 'sq flat') : ''}
@@ -335,6 +335,6 @@ export function ledger(initial, limit = 60) {
 }
 // Shared, ink-light heading for the apps' own classroom printouts.
 export function worksheetHead(label, teacher = false) {
-  return `<div class="lessonHeader"><strong>${brand} DD365 <span> /　${esc(meta.name)}</span></strong><span>${teacher ? '教師參考' : esc(label)}</span></div>`
+  return `<div class="lessonHeader"><strong>${brand} Open Starling 365 <span> /　${esc(meta.name)}</span></strong><span>${teacher ? '教師參考' : esc(label)}</span></div>`
 }
 export const worksheetName = '<span class="nameLine">姓名 ____________________　　 班別 ________</span>'

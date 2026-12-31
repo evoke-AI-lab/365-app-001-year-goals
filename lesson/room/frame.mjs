@@ -7,7 +7,7 @@ import { sheetPDF } from './sheet-pdf.mjs'
 import { boardSession } from './board.mjs'
 import { glyph } from './glyphs.mjs'
 import { graphicsURL, modeFor } from './graphics.mjs'
-import { dd365Texts, dd365Lessons } from '../../lib/i18n.ts'
+import { dd365Texts, dd365Lessons, dailyWords } from '../../lib/i18n.ts'
 import { skin, light, night, icon } from './skin.mjs'
 
 const stepKey = ['ask', 'doIt', 'explain']
@@ -82,7 +82,7 @@ export function mount(view, spec) {
     `<button type="button" class="row ${cl}" data-kit="${k}"><i>${glyph(sym, 21)}</i><strong>${esc(title)}${sub ? ' <small>' + esc(sub) + '</small>' : ''}</strong>${glyph('go', 16)}</button>`
   const caption = (x) => esc(x[lang])
   const img = (cls = '') => `<img src="${icon}" alt="" class="icon ${cls}">`
-  const mark = (dark = false) => `<img src="${dark ? night : light}" class="logo" alt="DD365">`
+  const mark = (dark = false) => `<img src="${dark ? night : light}" class="logo" alt="Open Starling 365">`
   const dots = (x, i) => `<span class="tag ${i ? 'alt' : ''}">${x}</span>`
   const pageURL = () =>
     review || location.protocol === 'file:'
@@ -362,6 +362,7 @@ export function mount(view, spec) {
     const cfg = native.current()
     const tools = options()
     const canSave = cfg.save && native.has(cfg.save)
+    const device = a.id==='001' && document.body.classList.contains('dyPersonal') ? dailyWords[lang] : null
     const receipts = [...projects.values()]
       .filter((item) => item.confirm)
       .map(
@@ -383,10 +384,11 @@ export function mount(view, spec) {
         (canSave
           ? title(projectName(channel) + t.continue) +
             '<div class="pair">' +
-            button('save', t.save, 'save', projects.size ? 'primary' : 'soft') +
+            button('save', device ? device.backup : t.save, 'save', projects.size ? 'primary' : 'soft') +
             button('open', t.open, 'open', 'soft') +
             '</div>' +
-            hint(t.noAuto, 'lock')
+            hint(device ? device.privateHint : t.noAuto, 'lock') +
+            (device ? row('daily',device.daily,'lock',device.settings) : '')
           : '') +
           (otherStudio
             ? hint(t.storySeparate) +
@@ -410,7 +412,7 @@ export function mount(view, spec) {
                 .join('')
             : '') +
           (native.can(cfg.redo) ? row('redo', t.redo, 'redo') : '') +
-          hint(canSave ? t.fileHint : t.tip, 'lock')
+          hint(device ? device.bookmark : canSave ? t.fileHint : t.tip, 'lock')
       ),
       'compact'
     )
@@ -545,7 +547,7 @@ export function mount(view, spec) {
       'printPane', 'printBack'
     )
     const preview = printPreview($(box, 'dd365-paper'), html, () => tell(t.noPrint))
-    printing = { ...preview, html, name: 'DD365-' + a.day + '-teacher-' + duration + 'min' }
+    printing = { ...preview, html, name: 'OpenStarling365-' + a.day + '-teacher-' + duration + 'min' }
   }
   async function savePDF(b) {
     const shot = printing
@@ -643,7 +645,7 @@ export function mount(view, spec) {
     })
     if (separate) {
       const doc = other.document
-      doc.title = 'DD365 · ' + a.title[lang]
+      doc.title = 'Open Starling 365 · ' + a.title[lang]
       doc.documentElement.lang = lang
       doc.body.style.cssText = 'background:#0e2443;margin:0'
       const el = doc.createElement('dd365-board')
@@ -744,6 +746,9 @@ export function mount(view, spec) {
                 ? 'w:exLeave>w:mathBook'
                 : 'w:mathBook'
           )
+        break
+      case 'daily':
+        act('w:gDaily')
         break
       case 'undo':
       case 'redo':

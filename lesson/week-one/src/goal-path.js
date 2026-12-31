@@ -2,7 +2,13 @@ import { presets } from './intent.js'
 import { goalCardTexts } from './goal-words.js'
 import { atPreset } from './goal-layout.js'
 
-export const topicStickers = [11, 8, 39, 37, 9, 40]
+export const topicStickers = [11, 8, 39, 37, 9, 40, 14, 46, 10, 45, 44, 69]
+// The identifiers of the first six suggestions and old work files do not change.
+export const groups = [[0, 6, 5, 8], [1, 4, 10, 11], [2, 3, 9, 7]]
+export const groupFor = (goal, lang) => {
+  const current = matchChoice(goal, lang)
+  return Math.max(0, groups.findIndex(ids => ids.includes(current)))
+}
 export const matchChoice = (goal, lang) => goalCardTexts[lang].choices.findIndex((c) => c.goal === goal)
 export const sampleFor = (s) => presets.find((p) => p.name && p.name === s.name && p.goal === s.goal)
 export function personalise(s, lang) {

@@ -1,3 +1,4 @@
+import { drawStarling } from '../../room/signature.mjs'
 import { imagePDF } from '../../room/sheet-pdf.mjs'
 import { pad, box, fitText, wrap } from './local-studio.js'
 import { backdrop } from './card-painter.js'
@@ -19,7 +20,7 @@ export function forSheet(s, choices) {
     marks: choices.marks ? s.stamps : null,
   }
 }
-export const baseName = (p) => 'DD365-2027-' + p.mode + '-' + String(p.index + 1).padStart(2, '0')
+export const baseName = (p) => 'OpenStarling365-2027-' + p.mode + '-' + String(p.index + 1).padStart(2, '0')
 function drawPage(ctx, data, page, t) {
   const g = ctx,
     { mode, index, cells } = page
@@ -76,7 +77,8 @@ function drawPage(ctx, data, page, t) {
   g.fillStyle = 'white'
   g.fillRect(0, 0, 595, 842)
   // A postcard header. No user photo, hidden layers or names, even with artwork enabled.
-  text('DD365   /   001', left, 34, 10, 128, pop, 850)
+  drawStarling(g, left, 23, 58, mono)
+  text('001', left + 66, 34, 10, 30, pop, 850)
   rule(left + 102, 34, left + 318, 34, pop, 0.8, [2, 3])
   text(t.book, left, 62, 29, 306, ink, 850)
   const pill = t.modes[mode] + '   ·   ' + pageName(t, page)
@@ -197,7 +199,7 @@ function drawPage(ctx, data, page, t) {
   text(t.countEnd, 497, y + 6, 11, 66, ink, 720)
   rule(left, y + 40, right, y + 40, line, 0.7, [2, 2])
   rule(left, y + 69, right, y + 69, line, 0.7, [2, 2])
-  text('DD365    /    2 0 2 7', left, 805, 9, 140, muted, 720)
+  text('openstarling.com', left, 805, 9, 136, muted, 720)
   text(t.recordFor, 297.5, 805, 10.4, 258, ink, 660, 'center')
   text(index + 1 + '  /  ' + pagesFor(mode).length, right, 805, 10, 48, pop, 760, 'right')
 }
@@ -279,7 +281,8 @@ export function stickersPDF(t, mono) {
     fitText(g, str, w, size, 700)
     g.fillText(str, x, y, w)
   }
-  line('DD365   /   001     ·     2 0 2 7', 39, 39, 247, 10, accent)
+  drawStarling(g, 39, 22, 60, mono)
+  line('001     ·     2 0 2 7', 105, 37, 164, 10, accent)
   line(t.cutTitle, 39, 71, 371, 24, ink)
   line(t.cutTip, 39, 94, 516, 11.5, ink)
   monthBadge(g, 2, 473, 18, 66, mono)

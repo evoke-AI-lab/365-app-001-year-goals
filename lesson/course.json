@@ -11,7 +11,8 @@
         "week-one/src/local-studio.css",
         "week-one/src/board.css",
         "week-one/src/goals.css",
-        "room/host.css"
+        "room/host.css",
+        "week-one/src/day.css"
       ],
       "constants": "main.json"
     }

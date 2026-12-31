@@ -30,7 +30,7 @@ async function outputSheets(d, t, data, range, print, progress) {
     else {
       const first = range[0]
       const name =
-        range.length === 1 && first.mode !== 'month' ? baseName(first) : 'DD365-2027-' + first.mode + '-year'
+        range.length === 1 && first.mode !== 'month' ? baseName(first) : 'OpenStarling365-2027-' + first.mode + '-year'
       dl(name + '.pdf', bookPDF(blobs))
     }
     return true
@@ -233,7 +233,7 @@ export function exportBook(t, s, start) {
       sbSend: send,
       sbZoom: zoom,
       sbCuts: () =>
-        dl('DD365-2027-stickers-' + (design === 'art' ? 'color' : 'mono') + '.pdf', stickersPDF(t, design !== 'art')),
+        dl('OpenStarling365-2027-stickers-' + (design === 'art' ? 'color' : 'mono') + '.pdf', stickersPDF(t, design !== 'art')),
       sbLook: (v, b) => {
         design = v
         $$('[data-w=sbLook]', d).forEach((el) => el.setAttribute('aria-pressed', String(b === el)))

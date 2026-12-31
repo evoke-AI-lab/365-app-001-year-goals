@@ -31,7 +31,7 @@ describe('Independent practice and local teaching', () => {
       for (const lang of ['zh-HK', 'en'] as const) {
         const t = dd365Texts[lang]
         const page = pageHTML({ a: active, t, lang, plan, brand: '', icon: '' })
-        expect(page).toContain('DD365 ' + slot.day)
+        expect(page).toContain('Open Starling 365 ' + slot.day)
         expect(page).toContain(t.lessonPlan)
         expect(page).not.toMatch(/ddstep|DD365-Response|<a |<form |<input |交回|派題|功課/)
       }

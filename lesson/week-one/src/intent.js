@@ -9,7 +9,7 @@ export const papers = [
   ['空白畫紙', '#132c47', '#ac3820', '#fffdf8'],
   ['熊貓書房', '#124535', '#8d480a', '#fffbe9'],
   ['星際火箭', '#29275d', '#a23a18', '#f3f4ff'],
-  ['鯨魚漫游', '#0a3f59', '#046665', '#effcfb'],
+  ['鯨魚漫遊', '#0a3f59', '#046665', '#effcfb'],
   ['新春醒獅', '#541c2e', '#ae291d', '#fff3dc'],
   ['晨光跑道', '#193c56', '#ae3723', '#fff7ec'],
   ['森林樂手', '#392452', '#8e3860', '#faf2ff'],
@@ -35,19 +35,19 @@ export const names = [
   '叮叮 天星小輪 雞蛋仔 紅白藍袋 飛星 紙飛機 相機 橘貓 波鞋 心心 小苗 書本 獎盃 電腦 火箭 彩虹',
   '熊貓 小熊貓 白兔 哥基 鯨魚 八爪魚 金魚 海龜 水獺 企鵝 小雞 貓頭鷹 恐龍 獨角獸 小龍 水豚',
   '足球 籃球 羽毛球 滑板 音符 小結他 耳筒 畫板 望遠鏡 機械人 燈泡 星球 書包 鉛筆 故事書 紅剔',
-  '加油！ 再試試 支持你 慢慢來 真棒！ 一起來 做到了 繼續！ 小勇士 小能手 好奇心 盡力了 2027 DD365 GO! YES!',
+  '加油！ 再試試 支持你 慢慢來 真棒！ 一起來 做到了 繼續！ 小勇士 小能手 好奇心 盡力了 2027 365 GO! YES!',
   '格仔膠紙 點點膠紙 彩虹膠紙 星星膠紙 大心心 閃閃星 花花 太陽 藍箭嘴 紅圈圈 雙底線 小皇冠 想法泡泡 對話框 笑面印 旗仔',
 ].flatMap((row) => row.split(' '))
 export const colors = ['#152d51', '#fffdf5', '#ea4363', '#fb9233', '#ffcc3a', '#0a987c', '#2075d9', '#8b5ac6']
 export const presets = [
   {
     label: 'Brian Ko',
-    caption: 'DD365 計劃',
+    caption: 'Open Starling 365',
     goal: '為教育界開發\n365 個開源 Web App',
     step: '元旦公開第一個 Web App，邀請老師試用。',
     name: 'Brian Ko',
     year: '2027',
-    tag: 'DD365 計劃',
+    tag: 'Open Starling 365',
     theme: 0,
     when: '如果到星期五仍未完成第一版',
     then: '我會邀請一位老師先試用最重要的功能。',
@@ -227,6 +227,11 @@ export function parseScene(s, media) {
     const privateKey = k in out.week
     ;(privateKey ? out.week : out)[k] = clean((privateKey ? t : s)[k], l)
   }
+  // Older work files used the previous project label. Recognise only the original
+  // untouched sample wording. A student's own goal, name and tag are their work.
+  const first = presets[0]
+  if (out.code === codes[0] && out.goal === first.goal && out.step === first.step &&
+      out.name === first.name && out.tag === 'DD365 計劃') out.tag = first.tag
   out.theme = num(s.theme, 0, papers.length - 1, true)
   out.stamps = parseCalendar(s.stamps)
   // Public card date is optional. Never infer it from private journal entries.

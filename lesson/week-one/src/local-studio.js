@@ -5,7 +5,7 @@ import { page } from './lineup.js'
 import { speech, recorder } from '../../first-five/src/sound.js'
 export const face = '-apple-system, BlinkMacSystemFont, "PingFang HK","Microsoft JhengHei",sans-serif'
 export function studioHead(tools) {
-  return `<header class="mast localHead"><div class="mastrow">${false ? '<a href="./index.html" class="logo" aria-label="返回第一週">' + brand + '</a>' : '<span class="logo">' + brand + '</span>'}<div class="mastname"><span>DD365</span><h1>${esc(page(id).name)}</h1></div><div class="wtools">${tools}</div></div></header>`
+  return `<header class="mast localHead"><div class="mastrow">${false ? '<a href="./index.html" class="logo" aria-label="返回第一週">' + brand + '</a>' : '<span class="logo">' + brand + '</span>'}<div class="mastname"><span>Open Starling 365</span><h1>${esc(page(id).name)}</h1></div><div class="wtools">${tools}</div></div></header>`
 }
 export function pad(w, h = w) {
   const c = document.createElement('canvas')
@@ -81,7 +81,7 @@ export function writeProject(value, title) {
     tell(editor().fileLarge)
     return false
   }
-  dl('DD365-' + title + '.json', data, 'application/json;charset=utf-8')
+  dl('OpenStarling365-' + title + '.json', data, 'application/json;charset=utf-8')
   return true
 }
 export function filePicker(accept, receive, capture = false, multiple = false) {
@@ -154,7 +154,8 @@ export function timeline(initial, changed) {
     stamp = '',
     last = 0,
     checkpoint = () => value
-  const dirty = () => value !== saved
+  let onDevice = false, writing = false
+  const dirty = () => writing || value !== saved
   // The browser owns the leave dialog and may suppress it. Only request it
   // for outstanding edits, including an undo/redo away from the saved state.
   function warnOnLeave(e) {
@@ -163,6 +164,9 @@ export function timeline(initial, changed) {
     e.returnValue = true
   }
   function emit(cause) {
+    // Undo can revisit the last committed object while a newer write is
+    // still in flight. Keep protecting the page until the queue is drained.
+    if (onDevice && ['edit','history','reset','recover'].includes(cause)) writing = true
     if (dirty()) window.addEventListener('beforeunload', warnOnLeave)
     else window.removeEventListener('beforeunload', warnOnLeave)
     changed?.(value, cause)
@@ -185,15 +189,26 @@ export function timeline(initial, changed) {
     stamp = ''
     emit('history')
   }
-  function reset(v) {
+  function reset(v, restored = false, recovering = false) {
     value = saved = v
     stamp = ''
     undo = []
     redo = []
-    emit('reset')
+    writing = false
+    emit(recovering ? 'recover' : restored ? 'restored' : 'reset')
   }
   return {
     read: checkpoint,
+    device: (enabled) => { onDevice = enabled },
+    // Ink and poster selections belong in the snapshot but are not drawing
+    // actions. They must not replace the child's last undoable edit.
+    saveOptions: () => { if (onDevice) emit('edit') },
+    persisted: (which) => {
+      if (!onDevice || which !== value) return
+      writing = false
+      saved = which
+      emit('stored')
+    },
     commit,
     go,
     reset,

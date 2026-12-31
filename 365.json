@@ -5,12 +5,12 @@
     "en": "A Year of Goals"
   },
   "tagline": {
-    "zh-HK": "今年，你想完成甚麼目標？",
-    "en": "What would you like to accomplish this year?"
+    "zh-HK": "把「今年想進步」變成今晚做得到的第一步。印一張目標卡，每次做到就蓋章。",
+    "en": "Turn a big goal into one small action. Print a card and stamp it each time you follow through."
   },
   "description": {
-    "zh-HK": "訂立年度目標，寫下第一步及下次檢視日期。用圖層、畫筆與貼紙製作目標卡，下載並自行分享。",
-    "en": "Choose a yearly goal, a first step and a review date. Draw, layer and decorate a card to download or share."
+    "zh-HK": "「多看書」可以怎樣開始？孩子可以先試「今晚睡前讀五分鐘」。喜歡運動、畫畫或學英文，也可以為自己訂一個看得見、做得到的行動。\n\n選一款畫紙，寫下目標和第一步。把目標卡和每日、每週或每月的蓋章格印在同一張 A4 紙上，貼在當眼處。每天完成後，孩子可以親手蓋章，不用打開螢幕。\n\n七天後，請學生圈出最容易開始的一天，說說甚麼幫到自己，再決定下星期要保持還是調整第一步。",
+    "en": "What does “read more” look like tonight? A child might choose to read for five minutes before bed. Others might practise a sport, draw a picture or learn five English words.\n\nChoose a design, write a goal and pick a first step. Print the card and its daily, weekly or monthly stamp chart on one A4 sheet. Put it where the child will see it. They can stamp it on paper each time they follow through, without opening a screen.\n\nAfter seven days, ask which day was easiest to start and what helped. Let each student decide whether to keep the same step or make it smaller."
   },
   "audiences": [
     "teacher",
@@ -26,9 +26,18 @@
   "usesAi": false,
   "licence": "MIT",
   "repoUrl": "https://github.com/evoke-AI-lab/365-app-001-year-goals",
-  "author": "DD365",
+  "author": "Open Starling 365",
   "screenshots": [
-    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/preview.webp"
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/preview.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/goal.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/action.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/stamps.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/print.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/english.webp"
   ],
-  "icon": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/icon.png"
+  "icon": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/icon.png",
+  "languages": [
+    "zh",
+    "en"
+  ]
 }

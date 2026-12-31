@@ -6,7 +6,7 @@ export const guides = {
   goals: {
     job: '把願望變成明天可以做的事',
     need: '「今年想進步」很容易寫。如果放學後時間不足，第一步可以再簡化嗎？',
-    launch: 'G01　Brian Ko · DD365 計劃',
+    launch: 'G01　Open Starling 365',
     hook: '一年製作 365 個開源網頁應用程式，元旦可以先做甚麼？',
     flow: [
       ['把願望化為行動', '先看 Brian 的示範。選畫紙、選目標、定行動，也可以自己寫。署名可用筆名或留空。'],

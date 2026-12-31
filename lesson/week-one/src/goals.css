@@ -4178,3 +4178,87 @@ body:not(.gUnsaved) .gpSaveNote strong {
 
 .w1.goals .gReviewDate{display:grid;gap:7px;max-width:100%;min-width:0}
 .w1.goals .gReviewDate input{width:100%;max-width:100%;min-width:0;min-height:46px;font:inherit;color:#104251;background:white;border:1px solid #bdceca;border-radius:12px;padding:7px 11px;box-sizing:border-box}
+
+/* The artwork shelf is one action. The gallery shows real exports, including
+   the pupil's own handwriting, and never scales the studio controls. */
+.gAllLooks {
+  display:flex;align-items:center;gap:12px;justify-content:space-between;
+  width:100%;min-height:54px;background:#e4f3eb;color:#075950;border:1px solid #bddfd3;
+  border-radius:16px;padding:6px 16px 6px 11px;cursor:pointer;font:inherit;
+  margin:0 0 10px;text-align:left;
+}
+.gAllLooks strong {flex:1;font-size:16px;font-weight:780;line-height:1.25}
+.gAllLooks span {display:flex;padding-left:6px;flex:none}
+.gAllLooks img {display:block;width:30px;height:36px;object-fit:cover;object-position:65% center;
+  border-radius:5px;border:2px solid #fff;box-shadow:0 1px 3px #12342b26;margin-left:-6px}
+.gAllLooks img:first-child {transform:rotate(-8deg)}
+.gAllLooks img:last-child {transform:rotate(8deg)}
+.gAllLooks:hover {border-color:#168577;background:#d6f1e8}
+.w1 dialog.wpanel.gLookSheet {
+  width:min(1180px,96vw,max(740px,174dvh - 286px));background:#fffcf5;
+  color:#15384b;max-height:95dvh;isolation:isolate;
+}
+.gLookSheet .whead {padding:15px 26px 0;border:0}
+.gLookSheet .whead h2 {font-size:clamp(21px,2vw,30px);letter-spacing:.01em;font-weight:850}
+.gLookSheet .wbody {padding:0 26px 20px}
+.gLookSheet .gLookHelp {margin:0 0 16px;color:#4b635f;font-size:15px;font-weight:530;line-height:1.5}
+.gLookGrid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 20px}
+.gLookGrid button {
+  display:grid;align-content:start;justify-items:center;position:relative;min-width:0;
+  background:none;border:0;border-radius:9px;cursor:pointer;text-align:center;color:#163b45;
+  padding:0;font:inherit;gap:8px;touch-action:manipulation;
+}
+.gLookGrid canvas {display:block;width:100%;aspect-ratio:var(--lookRatio);height:auto;border-radius:7px;
+  box-shadow:0 0 0 1px #163b4514,0 3px 10px #48361e24;pointer-events:none}
+.gLookGrid span {font-size:15px;line-height:1.24;font-weight:720}
+.gLookGrid .wicon {position:absolute;top:7px;right:7px;color:white;background:#02695d;
+  padding:4px;width:28px;height:28px;border-radius:50%;border:2px solid white}
+.gLookGrid [aria-pressed=true] canvas,.gLookGrid button:focus-visible canvas {outline:3px solid #087864;outline-offset:2px}
+.gLookGrid button:focus-visible,.gAllLooks:focus-visible {outline:3px solid #116fcb;outline-offset:4px}
+@media (hover:hover) {
+ .gLookGrid button:hover canvas {outline:3px solid #087864;outline-offset:2px}
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) {
+ .gLookGrid canvas {transition:transform .16s ease,box-shadow .16s ease}
+ .gLookGrid button:hover canvas {transform:translateY(-3px);box-shadow:0 8px 18px #593e2429}
+}
+@media (max-width:900px) {
+ .gLookGrid {gap:14px}
+ .gLookGrid span {font-size:14px}
+ .gLookSheet .wbody {padding:0 18px 16px}
+ .gLookSheet .whead {padding:12px 18px 0}
+}
+@media (max-width:700px) {
+ .w1 dialog.wpanel.gLookSheet {width:100%;margin:auto auto 0;border-radius:22px 22px 0 0;max-height:96dvh}
+ .gLookGrid {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .gLookGrid span {font-size:13px;overflow-wrap:anywhere}
+ .gLookGrid button {gap:6px}
+ .gLookSheet .gLookHelp {font-size:14px;margin:3px 0 14px}
+ .gAllLooks {min-height:46px;padding:5px 10px;gap:10px;margin-bottom:7px}
+ .gAllLooks img {width:25px;height:30px}
+ .gAllLooks strong {font-size:15px}
+}
+@media (max-width:355px) {
+ .gLookGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gLookSheet .whead h2 {font-size:18px}
+}
+
+/* Four goals at a time, with enough space for the editable field. */
+.gPaperMode.gGoalGroups { display:flex; gap:4px; }
+.gGoalGroups button { min-height:44px; font-size:clamp(14px,1.4vw,16px); line-height:1.22; }
+.gGoalGroups [aria-pressed='true'] {background:#08685f; color:white; border-color:#08685f;}
+.gGoalGroups + .gTopics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.gGoalGroups + .gTopics button { min-height:106px; grid-template-columns:40px minmax(0,1fr); align-content:center; }
+.gGoalGroups + .gTopics img {width:40px; height:40px}
+.gGoalGroups + .gTopics button strong { padding-inline-end:9px; overflow-wrap:anywhere; }
+.gGoalGroups + .gTopics button span { line-height:1.36; overflow-wrap:anywhere; }
+.gGoalGroups + .gTopics button .gChecked { top:6px; right:6px }
+@media (max-width:400px) {
+  .gGoalGroups button { font-size:13px }
+  .gGoalGroups + .gTopics button { grid-template-columns:31px minmax(0,1fr); min-height:94px; gap:5px }
+  .gGoalGroups + .gTopics img { width:31px;height:31px; }
+  .gGoalGroups + .gTopics button strong { font-size:14px }
+}
+@media (min-width:680px) and (max-width:1020px) {
+  .gGoalGroups + .gTopics {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
