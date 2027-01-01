@@ -39,5 +39,73 @@
   "languages": [
     "zh",
     "en"
-  ]
+  ],
+  "guide": {
+    "search": {
+      "zh-HK": ["A4", "目標設定", "年度目標", "新年目標", "新年願望", "班主任課", "導師時間", "班級經營", "成長課", "習慣養成", "打卡表", "集印章", "工作紙", "學習單", "國小"],
+      "en": ["goal setting", "new year goals", "New Year's resolution", "habit tracker", "stamp chart", "homeroom", "form time", "printable", "worksheet", "A4"]
+    },
+    "classroom": {
+      "zh-HK": "適合小學（國小）和中學的班主任課、導師時間或成長課，新年後的第一節課尤其合用。學生訂一個今年的目標，寫下第一步，然後用一張 A4 工作紙（學習單）記錄做到的日子，練習養成習慣。\n\n課前準備：每人一張 A4 紙、筆，以及印章或貼紙。學生沒有裝置的話，老師可先列印下面的黑白空白目標卡，全程手寫。\n\n一、示範。投影一張例卡，和全班把「多閱讀」改成「今晚睡前閱讀五分鐘」。學生說「我要努力」時，可追問：「今晚你做哪一件事，我才看得出你開始了？」\n\n二、製作。學生從十二個現成目標中選一個，或自己寫，再定下第一步，選擇每日、每週或每月蓋章。署名可用筆名，毋須填寫學校或班別。不想公開目標的學生，可以用虛構例子。\n\n三、離堂前。請學生說出「我會在＿＿做＿＿，並在＿＿回顧」。\n\n四、七天後。請學生圈出最容易開始的一天，說說甚麼幫到自己，再決定保持還是調整第一步。\n\nApp 內的「教案與示範」有 5、10 和 20 分鐘三種課堂安排，可以投影或列印。",
+      "en": "For homeroom, form time or personal growth lessons in primary and secondary school, especially the first lesson of a new year. Each student sets a goal, writes a first step and uses one A4 worksheet to record the days they follow through.\n\nTo prepare: one sheet of A4 paper for each student, pens, and a stamp or stickers. If students have no devices, print the blank card below and do everything by hand.\n\n1. Model it. Project a sample card and turn “read more” into “read for five minutes before bed tonight”. If a student says “I will try hard”, ask what you could see them do tonight.\n\n2. Make it. Students pick one of twelve ready-made goals or write their own, settle on a first step and choose a daily, weekly or monthly stamp chart. A nickname is enough, with no school or class. A student who would rather keep a goal private can use an invented one.\n\n3. Before they leave, ask for an action, a time to try it and a day to look back.\n\n4. Seven days later, students circle the day that was easiest to start, say what helped and decide whether to keep or change the first step.\n\n“Lesson plan and demonstration” in the app has versions for 5, 10 and 20 minutes, to project or print."
+    },
+    "faq": [
+      {
+        "question": { "zh-HK": "學生沒有平板電腦或手機，可以怎樣用？", "en": "Can I use it if students have no devices?" },
+        "answer": {
+          "zh-HK": "可以。老師列印「黑白手寫目標卡」，學生用筆寫下目標和第一步，之後每天在紙上蓋章。老師也可以用一部電腦投影，和全班一起做一張，再列印派發。",
+          "en": "Yes. Print the blank card to write on. Students fill in the goal and the first step by hand, then stamp the paper each day. You can also make one card with the class on a single projected computer and print it for everyone."
+        }
+      },
+      {
+        "question": { "zh-HK": "要用甚麼紙列印？可以印黑白嗎？", "en": "What paper does it need? Can I print it in black and white?" },
+        "answer": {
+          "zh-HK": "用普通 A4 紙直向列印便可。目標卡和當月的蓋章格印在同一張紙上。印章紙有「彩色插畫」、「自己填色」和「簡約黑白」三種款式，想節省彩色墨水可選後兩種。",
+          "en": "Plain A4, upright. The goal card and that month’s stamp chart share one sheet. The chart comes as a colour illustration, as line art to colour in, or in plain black and white. The last two save coloured ink."
+        }
+      },
+      {
+        "question": { "zh-HK": "沒有印章怎麼辦？", "en": "What if we have no stamps?" },
+        "answer": {
+          "zh-HK": "可以用貼紙，或在圓圈裏畫一個記號。印章冊也可以下載「剪貼圖章紙」，學生剪下圖章，每次做到就貼一個，還可以在空白的圓圈裏設計自己的圖章。",
+          "en": "Use stickers, or draw a mark in the circle. The stamp book also has a sheet of stamps to cut out and stick on, with empty circles for students to design their own."
+        }
+      },
+      {
+        "question": { "zh-HK": "初小學生還不太會寫字，可以用嗎？", "en": "Does it work for younger children who cannot write much yet?" },
+        "answer": {
+          "zh-HK": "可以先選現成的目標，例如「每晚自己收拾書包」或「每天主動幫忙 1 次」，每個目標都有三個可以選用的第一步。卡上也可以畫圖和加貼紙，列印的空白目標卡留有畫圖的位置。",
+          "en": "Start from a ready-made goal, such as packing their own school bag every evening or helping once a day. Each goal comes with three first steps to choose from. Children can draw and add stickers on the card, and the printed blank card has a space for a picture."
+        }
+      },
+      {
+        "question": { "zh-HK": "蓋章格只有一月嗎？", "en": "Is there a stamp chart for January only?" },
+        "answer": {
+          "zh-HK": "不是。「2027 印章冊」涵蓋 2027 年全年：每日蓋章的每月一頁，每週蓋章的半年或全年一頁，每月蓋章的全年一頁。可以只印一頁，也可以一次印全年。這裏的教材檔案是一月的版本，其他月份在 App 內列印。",
+          "en": "No. The 2027 stamp book covers the whole year: one page a month for daily stamps, a half year or a full year on a page for weekly stamps, and one page for monthly stamps. Print a single page or the whole year. The files here are for January; print the other months from the app."
+        }
+      },
+      {
+        "question": { "zh-HK": "學生的作品會自動儲存嗎？", "en": "Is students’ work saved automatically?" },
+        "answer": {
+          "zh-HK": "在 Open Starling 365 使用時不會。離開前請學生按「儲存進度」下載作品檔，下次在「檔案」選「開啟舊作」繼續。作品檔沒有加密，可能包含相片和七日記錄，請放在自己的裝置或資料夾。只在紙上蓋章的話，毋須儲存。",
+          "en": "Not on Open Starling 365. Before leaving, students save their progress as a file, and open it again under Files next time. The file is not encrypted and may hold photos and the seven-day notes, so keep it on their own device or in their own folder. If they only stamp on paper, there is nothing to save."
+        }
+      }
+    ],
+    "materials": [
+      {
+        "url": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/print/2027-01-blank-zh.pdf",
+        "name": { "zh-HK": "黑白手寫目標卡及 2027 年 1 月蓋章格（A4 PDF，中文）", "en": "Blank goal card with a January 2027 stamp chart (A4 PDF, in Chinese)" }
+      },
+      {
+        "url": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/print/2027-01-words-zh.pdf",
+        "name": { "zh-HK": "示例：每天學會 5 個英文生字，2027 年 1 月（A4 PDF，中文）", "en": "Example: five English words a day, January 2027 (A4 PDF, in Chinese)" }
+      },
+      {
+        "url": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-001-year-goals/main/catalogue/print/2027-01-words-en.pdf",
+        "name": { "zh-HK": "示例：每天學會 5 個英文生字，2027 年 1 月（A4 PDF，英文）", "en": "Example: five English words a day, January 2027 (A4 PDF, in English)" }
+      }
+    ]
+  }
 }
