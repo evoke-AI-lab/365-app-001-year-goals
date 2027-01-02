@@ -6,9 +6,9 @@
 
 ## 中文
 
-一個很輕的 Next.js 16 起點，用來寫可以放進 365 的 App，也可以抄走之後自己託管。裏面有：`getUser()`（取得現在的用戶）、`streamChat()`（呼叫 AI，逐字回應）、共用外殼、一個示範頁，以及 `365.json`（App 的自我介紹）。沒有資料庫，沒有登入程式，repo 裏沒有任何 key。
+一個很輕的 Next.js 16 起點，用來寫可以放進 365 的 App，也可以抄走之後自己託管。裏面有：`getUser()`（取得現在的用戶）、`streamChat()` 和 `chatJson()`（呼叫 AI）、共用外殼、一個示範頁，以及 `365.json`（App 的自我介紹）。沒有資料庫，沒有登入程式，repo 裏沒有任何 key。
 
-**365 是甚麼？** 365（<https://starling-365.azurewebsites.net>）是 StarlingMind 的入口網站，放的是給學校用的免費開源 App。它暫時只列出 StarlingMind 自己的 App，所以第二節只適合自己營運入口網站的人，或與 StarlingMind 合作的人。入口網站本身的程式碼並不公開：這個 repo 只有 App 的 template，不能用來架設入口網站。其他人可以取用程式碼，獨立執行自己的 App（第一和第三節）。
+**365 是甚麼？** 365（<https://openstarling.com>）是 StarlingMind 的入口網站，放的是給學校用的免費開源 App。它暫時只列出 StarlingMind 自己的 App，所以第二節只適合自己營運入口網站的人，或與 StarlingMind 合作的人。入口網站本身的程式碼並不公開：這個 repo 只有 App 的 template，不能用來架設入口網站。其他人可以取用程式碼，獨立執行自己的 App（第一和第三節）。
 
 App 有兩種執行方式：
 
@@ -19,6 +19,12 @@ App 有兩種執行方式：
 | AI | 用你自己的 AI 服務和 key | 用 365 的 AI 閘口，App 沒有任何 key |
 | 路徑 | `/` | `/<slug>`（`basePath`） |
 | 怎樣選 | 不設定 `PORTAL_URL` | 建置（build）和執行時都設定 `PORTAL_URL` |
+
+### 製作 DD365 課堂活動
+
+使用 Node.js 24 及下文的 pnpm 版本。在根目錄執行 `pnpm install --frozen-lockfile`，再用 `pnpm classroom lab ../garden-lab` 建立一個可操作的新課堂。可選 `lab` 探究、`game` 遊戲、`studio` 創作或 `tool` 個人工具。四種共用教案、派題、儲存和回應 PDF。原有示範仍然可用。
+
+[查看四種實際畫面、試教步驟和開發指引](https://github.com/evoke-AI-lab/365-app-template/blob/da6884f0b3df45772990ccb5b360b9d5a5482bb7/classroom/README.md)
 
 ### 一、在本機跑起來
 
@@ -45,16 +51,7 @@ App 有兩種執行方式：
    cp .env.example .env.local
    ```
 
-5. 用文字編輯器打開 `.env.local`，把這三行前面的 `#` 刪去，填上你自己的 AI 服務（任何與 OpenAI 相容的服務都可以；三項都要填，沒有預設的服務）。下面是格式範例，值是假的：
-
-   ```
-   AI_BASE_URL=https://api.example.com/v1
-   AI_API_KEY=你的-key
-   AI_MODEL=模型名稱
-   ```
-
-   `AI_BASE_URL` 是服務的 `/v1` 網址，App 會自己加上 `/chat/completions`。
-
+5. 用文字編輯器打開 `.env.local`，在 `AI_API_KEY=` 後面貼上你自己的 OpenAI key。其他幾行已經填好；想用另一個與 OpenAI 相容的服務，檔案裏的說明會告訴你怎樣改。這個檔案不會進入 git，key 只可以放在這裏。
 6. 啟動：
 
    ```bash
@@ -63,15 +60,59 @@ App 有兩種執行方式：
 
 7. 在瀏覽器打開 <http://localhost:3651>。App 用你瀏覽器的語言顯示：中文或英文，兩者都不是就用中文。輸入一段文字，按「傳送」（英文版是「Send」），AI 會逐字回應。不用登入。
 
-如果沒有填齊三項，頁面仍然會打開，但按「傳送」只會顯示「出現問題，請再試一次。」；終端機會說明缺了哪一項。
+如果沒有填 key，頁面仍然會打開，但按「傳送」只會顯示「這裏尚未開通 AI。」；終端機會說明缺了哪一項。
 
 接着改的地方：
 
 - `app/page.tsx`（和 `app/DemoForm.tsx`）是示範頁，換成你自己的 App，同時刪去示範頁的測試 `app/page.test.ts`。其他測試不依賴示範頁，也不依賴 `365.json` 裏的 slug。
 - `365.json` 的其他欄位是 App 在 365 的自我介紹（見下一節）。
 - `lib/i18n.ts` 是所有畫面文字，每個字串都要有 `zh-HK` 和 `en`。
-- 在伺服器端呼叫 AI：`streamChat(user, messages)`（`lib/ai.ts`）回傳一個文字串流，用法見 `app/api/chat/route.ts`。出錯時會拋出 `AiError`，帶有 `credit_exhausted`、`rate_limited`、`ai_paused`、`usage_unavailable` 等 `code`。
-- `pnpm test` 執行測試。
+- 刪去用來產生其他 App 的 `classroom/`、`scripts/classroom.mjs`、它的測試，以及 `package.json` 裏 `classroom` 那一行；再執行 `pnpm remove esbuild @next/env qrcode-generator`，並刪去 `AGENTS.md`「Packages」裏它們那一行。
+- 要用 AI，見下面「AI 怎樣運作」。App 不用 AI：把 `365.json` 的 `usesAi` 設為 `false`，並刪去 `app/api/chat/`。
+- `pnpm test` 執行測試。其中 `rules.test.ts` 檢查 AI 只經 `lib/ai.ts`、`usesAi` 正確、repo 沒有 key，以及套件版本固定。
+
+**用 AI 工具寫程式？** 規則全部在 `AGENTS.md`：怎樣由 template 開始、AI、`.env`、git、套件和介面設計。Claude Code（`CLAUDE.md`）和 Cursor（`.cursor/rules/365-app.mdc`）都會讀到同一份，所以只需要改 `AGENTS.md`。
+
+**盡量不用伺服器。** StarlingMind 的共用主機會檢查每個 App：只有一頁，頁面除了用戶名稱之外人人相同，又沒有自己的 API（健康檢查除外）、Server Action 和 AI，就直接由檔案提供，同時打開的人數沒有上限。其他 App 要有自己的程序，打開時要等它啟動。所以計算和互動放在瀏覽器裏做，各個步驟放在同一頁，頁面不要在伺服器端讀取網址參數、cookie、日期或別處的資料；這些都可以在瀏覽器裏讀。圖片用 WebP，每張不超過 1 MB，整個 App 不超過 5 MB。
+
+### AI 怎樣運作
+
+瀏覽器呼叫 App 自己的 route，route 呼叫 `lib/ai.ts`，再由它呼叫 AI。整個 App 只有這一條路：
+
+| | 365 模式 | 獨立模式 |
+|---|---|---|
+| 去哪裏 | 365 的 AI 閘口，再去 OpenAI | `AI_BASE_URL` |
+| key | App 沒有 key，`lib/ai.ts` 送出用戶的憑證 | 你自己的 `AI_API_KEY` |
+| 模型 | 入口網站為 App 設定的預設模型，或 App 指明而又可以使用的模型 | `AI_MODEL` |
+| 用量 | 365 按 OpenAI 回報的 token 計算，記在用戶和 App 名下，由用戶的 AI 額度扣除 | 只有你的 AI 服務知道 |
+
+所以在 365 之下，App 不用計算、儲存或顯示用量：頂部會顯示用戶還剩百分之幾，詳情在 365 的「額度和用量」頁。不經 `lib/ai.ts` 的呼叫（例如加入 OpenAI 的 SDK）不會被計算，所以不可以這樣做。
+
+想指明模型的話，在 `streamChat()` 或 `chatJson()` 的選項加上 `model`，用入口網站裏的模型名稱。超級管理員已為這個 App 勾選該模型，而模型又在啟用中，App 才會得到它；否則用入口網站為 App 設定的預設模型，再不然用入口網站的預設模型。呼叫不會因為這個名稱而被拒絕，但 App 不會得知回答的是哪個模型：`streamChat()` 給的是文字，`chatJson()` 給的是 `read` 傳回的內容。App 可以用哪些模型，在入口網站的 App 表格裏設定，不在 App 的程式或 `365.json` 裏。檔案一次放不下時，`aiRoute` 讓 AI 為每一部分寫的筆記，一律由入口網站為 App 設定的預設模型撰寫，不論回答時指明哪個模型。獨立模式不理會這個選項，只看 `AI_MODEL`。
+
+要用的只有五件：`aiRoute()` 建立 route，裏面用 `streamChat()` 取得文字，或用 `chatJson()` 按 JSON schema 取得資料（例如一份測驗）；在瀏覽器用 `useAnswer()` 顯示答案，用 `<AiNotice>` 說明為甚麼沒有答案。例子見 `app/api/chat/route.ts` 和 `app/DemoForm.tsx`，規則見 `AGENTS.md` 的「AI」。
+
+#### 圖片、資料夾、PDF、文件和影片
+
+用戶可以把檔案或整個資料夾加到問題裏，大小和數目不限。示範頁已經做好：在 route 加 `question`，在頁面用 `<FilePicker>`，再呼叫 `ask(body, files)`。
+
+| 檔案 | AI 得到甚麼 |
+|---|---|
+| 相片、截圖 | 全部像素（最多約 3,000 萬），所以細字也看得清。拍攝地點等資料不會送出 |
+| PDF | 每頁一張圖，連同頁上的文字；掃描本會用較高解像度 |
+| Word、PowerPoint、Excel、OpenDocument（`.odt`、`.odp`、`.ods`） | 文字、表格、圖表的數字、講者備註和裏面的圖片 |
+| 舊版 Office（`.doc`、`.ppt`、`.xls`）、RTF、Pages、Keynote、Numbers | 文字、表格和講者備註。裏面的圖片和圖表不會讀，AI 會知道這一點；要讀的話先存成 PDF |
+| 影片 | 每秒一張畫面，一段影片最多 300 張，並附時間。聲音不會讀 |
+| 文字、CSV、HTML、電郵（`.eml`）、字幕、程式碼 | 原文，包括 Big5 和 UTF-16 |
+
+- **檔案由瀏覽器讀取，** 不會上傳到 App 的伺服器儲存。送出的只有讀到的圖片和文字，經 App 和 365 去到 OpenAI。
+- **一次放不下就分開送。** AI 先為每一部分寫筆記，最後按筆記回答。中途失敗的話，再按一次「傳送」會由未讀的部分繼續，已讀的不用再付。
+- **AI 只知道檔案的編號，** 不知道檔案名稱，除非用戶在問題中寫出名稱，因為檔案名稱常常是學生姓名。
+- **AI 得到的，是讀者在頁面上看到的內容。** Word、RTF 和 `.odt` 的隱藏文字，以及修訂中已刪除的文字，都不會給 AI；隱藏的工作表則會照讀。註解會讀，但 `.xlsx`、`.pptx` 和 `.ppt` 的除外。日期和時間按儲存格的格式：只顯示月份的，就只有月份；`[h]:mm` 是時數。Symbol 字型的符號會變成相應的字，例如 Ω 和 ≤。
+- **沒有讀的，AI 會知道：** 上面三種檔案的註解、數字旁邊的單位（例如貨幣）、Numbers 樞紐分析表的總計，以及只有原來字型才看得出的符號（AI 得到 �）。`.ods` 和 `.odp` 的隱藏文字則會照讀，AI 會知道可能有這些文字，但不知道是哪些。答案要靠這些的話，先把檔案存成 PDF。
+- **讀不到的檔案** 會在旁邊寫明原因和可以怎樣做，其他照讀。不支援的有：有密碼的檔案、錄音、壓縮檔、Google 的連結檔（例如 `.gdoc`、`.gsheet`、`.gform`）、1997 年之前的 Office 格式（Word 95、PowerPoint 95、Excel 4 或更早），以及文字超過 5,000 萬字的 Word、PowerPoint、Excel、RTF、OpenDocument、Pages、Keynote 和 Numbers 檔案；純文字檔案（例如 CSV）沒有字數上限，但不可以大於 500 MB。Pages、Keynote、Numbers 讀 2013 年或以後的版本；沒有文字的只看首頁的圖片，更早的要檔案裏有 PDF 預覽才讀到。iPhone 的 HEIC 相片在 Safari 可以讀，在 Chrome 要先轉成 JPEG。
+- **獨立模式：** 模型要懂得看圖。`gpt-6-luna` 可以。模型不認識 `detail: original` 的話，在環境變數設 `AI_PICTURE_DETAIL=high`。
+- **沒有用 AI 的 App** 也帶着這些程式碼，但不會送到瀏覽器：`usesAi` 是 `false` 時，建置不會放入讀 PDF 的檔案。
 
 ### 二、放進 365
 
@@ -90,9 +131,56 @@ App 有兩種執行方式：
    | `licence` | 授權，例如 `MIT`。 |
    | `repoUrl` | 這個 App 的 GitHub 網址，形式是 `https://github.com/<owner>/<repo>`。頁尾的「在 GitHub 查看原始碼」和額度用完時的「複製這個 App」都連結到這裏。 |
    | `author` | 作者名稱（可不填）。 |
-   | `screenshots` | 截圖網址的陣列，每個都是 `https://` 開頭，最多 10 個，可以是空陣列。 |
+   | `screenshots` | 截圖網址的陣列，最多 10 個，可以是空陣列。每個都是這個 repo 內一個檔案的網址（見下文）。 |
+   | `languages` | App 本身的內容用甚麼語言（可不填）：`zh`、`en`，或兩個都寫。目錄會把它顯示成標籤，訪客也可以按它篩選。入口網站介紹 App 的那一頁永遠是中英文都有，與這一欄無關。 |
 
-   另外可以加 `icon`（`https://` 開頭的圖示網址，可不填）。
+   另外可以加 `guide`（給老師的資料，見下文）和 `icon`（圖示網址，可不填），`icon` 同樣是這個 repo 內一個檔案的網址。
+
+   **圖片要放在 repo 內。** App 是開源的，所以圖示和截圖都是這個 repo 內的檔案，例如放在 `catalogue/`，複製 App 的人才會一併得到。`365.json` 寫的是 GitHub 直接送出檔案的網址：`https://raw.githubusercontent.com/<owner>/<repo>/main/catalogue/icon.png`。不要用其他網站或儲存空間的網址；入口網站的管理頁會標示不在 repo 內的圖片。
+
+   **給老師的資料：`guide`（可不填）。** 老師用甚麼字詞找到這個 App、怎樣用它上一課、常問甚麼，以及可以帶走的檔案。入口網站把它放在 App 頁：第一份教材在頁面最前面，不用登入就可以下載。每一部分都可以不填；有填的文字要中英文都有，只有 `search` 可以只填一種語言。
+
+   ```json
+   "guide": {
+     "search": {
+       "zh-HK": ["A4", "目標設定", "新年目標", "班主任課", "習慣養成", "工作紙", "學習單"],
+       "en": ["goal setting", "habit tracker", "printable"]
+     },
+     "classroom": {
+       "zh-HK": "適合班主任課。學生先選一個目標，寫下第一步……",
+       "en": "For a class teacher's period. Each student picks a goal and writes a first step…"
+     },
+     "faq": [
+       {
+         "question": { "zh-HK": "要用甚麼紙列印？", "en": "What paper does it need?" },
+         "answer": { "zh-HK": "A4，直向。目標卡和整個月的日期格印在同一張紙上。", "en": "A4, upright. The card and the month's stamp chart are on one sheet." }
+       }
+     ],
+     "materials": [
+       {
+         "url": "https://raw.githubusercontent.com/<owner>/<repo>/main/catalogue/print/blank.pdf",
+         "name": { "zh-HK": "黑白手寫目標卡（A4）", "en": "Blank goal card in Chinese (A4)" }
+       }
+     ]
+   }
+   ```
+
+   | 部分 | 上限 | 放在哪裏 |
+   |---|---|---|
+   | `search` | 每種語言 15 個，每個 40 字 | 只用於 365 目錄的搜尋，不會顯示在頁面 |
+   | `classroom` | 1200 字 | App 頁的「課堂用法」 |
+   | `faq` | 6 條，問題 120 字，答案 600 字 | App 頁的「常見問題」 |
+   | `materials` | 6 個，名稱 80 字 | App 頁的「示範和教材」。只可以是這個 repo 內的 `.pdf`、`.docx`、`.pptx` 或 `.zip`，網址形式和圖片一樣，而且要寫 `main`：其他 branch 的檔案沒有人批准過 |
+
+   怎樣寫：
+
+   - 只寫 App 今天做得到的事。不自誇，不保證成效。
+   - 用老師真的會輸入的字詞。香港和台灣叫法不同的（工作紙、學習單），放得進句子就一併寫。寫句子，不要寫一串關鍵字。
+   - Google 看不到 `search`，所以重要的字詞也要在 `description`、`classroom` 或 `faq` 出現。
+   - 寫明需時多久、適合誰、要列印或準備甚麼。
+   - 不要寫每個 App 答案都一樣的問題。
+
+   有一處不合規則，入口網站就整個 `guide` 都不用，繼續顯示上一個正確的。`pnpm test`（`lib/guide.test.ts`）會先說出錯在哪裏。StarlingMind 的 `365-app-NNN-…` 合併到 `main` 之後，入口網站一天之內會自己讀取；其他 App，或不想等，由超級管理員在 App 的修改頁按「現在讀取」。
 
 2. **把程式碼放到 GitHub 的公開 repo，`365.json` 在預設 branch 上。** 入口網站從那裏讀 `365.json`，上架也要求是公開 repo。
 
@@ -112,6 +200,14 @@ App 有兩種執行方式：
 
    - GitHub 上：repository 變數 `AZURE_WEBAPP_NAME`（web app 的名稱）和 `PORTAL_URL`（入口網站的網址，`https://` 加主機名稱，後面不加任何東西）；environment `production` 的 secret `AZURE_WEBAPP_PUBLISH_PROFILE`（web app 的 publish profile 全文）。
    - web app 上：Node 24；啟動指令 `HOSTNAME=0.0.0.0 node server.js`；應用程式設定 `PORTAL_URL`（同一個值）、`WEBSITE_RUN_FROM_PACKAGE` = `1`、`SCM_DO_BUILD_DURING_DEPLOYMENT` = `false`；開啟「SCM Basic Auth Publishing Credentials」，否則 publish profile 會被拒絕；健康檢查路徑 `/<slug>/api/health`。
+
+   以上各項可以用一個指令做好。先用 `az login` 和 `gh auth login` 登入，然後在 App 的資料夾執行：
+
+   ```bash
+   pnpm setup:deploy --app <web app 名稱> --group <resource group> --plan <App Service plan> --portal https://365.example.com
+   ```
+
+   這樣只會讀取，然後列出有甚麼要改；加上 `--apply` 才會真的改。已經正確的設定不會再動，所以隨時可以再執行。它會建立 web app（未有的話），做好上面的設定，另外令它只接受 HTTPS、不接受 FTP。在 GitHub 上，它會設定兩個變數，建立只有 `main` 可以使用的 environment `production`，把 publish profile 存成它的 secret，並為 `main` 加上保護規則（已有保護就不動）。publish profile 等於 web app 的密碼：它由 `az` 直接交給 `gh`，不會顯示在畫面，也不會寫進任何檔案。健康檢查路徑和 Always On 要等 App 有回應才設定，所以第一次部署後請再執行一次。`--only azure` 或 `--only github` 只做其中一邊，讓兩個人可以各做各的；GitHub 那一邊要讀取 publish profile，所以也要登入 `az`。建立 environment 和保護 `main` 可能要由 repo 的管理員做。
 
    任何主機都需要：
 
@@ -148,7 +244,7 @@ App 有兩種執行方式：
 
 ### 三、抄走之後自己託管
 
-獨立模式只需要三個環境變數：`AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`，對象是任何與 OpenAI 相容的服務。不要設定 `PORTAL_URL`。
+獨立模式需要三個環境變數：`AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`，對象是任何與 OpenAI 相容的服務；`AI_REASONING_EFFORT` 可不填，說明見 `.env.example`。不要設定 `PORTAL_URL`。
 
 ```bash
 pnpm install
@@ -185,7 +281,7 @@ AI_BASE_URL=https://api.example.com/v1 AI_API_KEY=你的-key AI_MODEL=模型名�
 3. **所有連結和資源都經 `basePath`；** 在瀏覽器端的程式用 `process.env.NEXT_PUBLIC_BASE_PATH` 組成 API 網址（例如 `` `${process.env.NEXT_PUBLIC_BASE_PATH}/api/chat` ``）。因為 365 模式下 App 在 `/<slug>` 之下，獨立模式則在 `/`，這樣兩種模式都對。
 4. **連結到入口網站或其他 App 用普通的 `<a>`，不用 `<Link>`。** 跨 App 一定要整頁載入，`<Link>` 只在同一個 App 內換頁。
 5. **不要把 `x-365-identity`（用戶的憑證）傳到瀏覽器、client component、回應或 log。** 它等於用戶的身份，也用來動用他的 AI 額度。`getUser()` 回傳的 `token` 只留在伺服器。
-6. **不要設定路徑是 `/` 的 cookie；瀏覽器儲存空間的 key 一律用 `storageKey()`（`lib/storage.ts`）。** 網域上所有 App 都讀得到所有瀏覽器儲存空間和 cookie：`storageKey()` 只是避免 key 互相覆蓋，不會隱藏任何東西，所以私人資料不要放在那裏。瀏覽器儲存空間在登出後仍然保留，學校的公用電腦上下一位用戶也看得到，所以用戶輸入的內容（例如提示、草稿）也不要放在那裏；示範頁就甚麼都沒有儲存。
+6. **不要設定路徑是 `/` 的 cookie；瀏覽器儲存空間的 key 一律用 `storageKey()`（`lib/storage.ts`）。** 網域上所有 App 都讀得到所有瀏覽器儲存空間和 cookie：`storageKey()` 只是避免 key 互相覆蓋，不會隱藏任何東西，所以私人資料不要放在那裏。瀏覽器儲存空間在登出後仍然保留，學校的公用電腦上下一位用戶也看得到，所以用戶輸入的內容（例如提示、草稿）也不要放在那裏；示範頁就甚麼都沒有儲存。唯一例外是用戶自己選擇保留的作品，只可以用 `lib/kept-work.ts`：作品會留在這部裝置；如果超級管理員在入口網站的 App 表格容許，也會存入用戶的 365 帳戶（`lib/portal-shelf.ts`）。不要在作品寫下私人資料，因為入口網站網址上的其他程式碼也可以讀取、更改和刪除這些作品。詳情和做法見 `AGENTS.md` 的「Work that stays」。
 7. **會改動資料的 API route，要求 `content-type: application/json`**，示範的 `app/api/chat/route.ts` 就是這樣。跨網站的 HTML 表單送不出這個類型，這樣可以擋住其他網站偽造的請求；但擋不住同一網域上的其他 App，它們可以用訪客的身份呼叫你的 route（所以第 1 條的 `getUser()` 檢查仍然要做，而且只加入信任的 App）。
 8. **`next/image` 可以用，但不會優化圖片**（`next.config.ts` 已設定）。在入口網站之下，Next.js 的圖片優化器取不到 App 自己的圖片。
 9. **App 不可以有 service worker，** 所以沒有離線模式，沒有推送通知，也不可以用依賴 service worker 的 PWA 外掛程式。所有 App 共用入口網站的網址，一個 App 的 service worker 連入口網站自己的頁面也可以代為回應，而且 App 下架後仍然留在瀏覽器。因此，瀏覽器下載 service worker 的程式檔時，入口網站會回 403，`navigator.serviceWorker.register()` 會失敗（reject）。註冊 service worker 的程式一定要處理這個失敗（例如加上 `.catch()`），讓頁面照常運作。獨立模式不受影響。
@@ -198,9 +294,9 @@ AI_BASE_URL=https://api.example.com/v1 AI_API_KEY=你的-key AI_MODEL=模型名�
 
 ## English
 
-A very light Next.js 16 starter for apps that live in 365, and that you can also copy away and host yourself. It contains `getUser()` (the current user), `streamChat()` (call the AI, answer as it is written), a shared shell, a demo page and `365.json` (the app's introduction). There is no database, no login code and no key in the repo.
+A very light Next.js 16 starter for apps that live in 365, and that you can also copy away and host yourself. It contains `getUser()` (the current user), `streamChat()` and `chatJson()` (call the AI), a shared shell, a demo page and `365.json` (the app's introduction). There is no database, no login code and no key in the repo.
 
-**What is 365?** 365 (<https://starling-365.azurewebsites.net>) is StarlingMind's portal of free, open source apps for schools. For now it lists only StarlingMind's own apps, so part 2 is for people who run a portal themselves or work with StarlingMind. The portal's own code is not public: this repo holds only the template for an app, and you cannot set up a portal from it. Everyone else can take the code and run their app on its own (parts 1 and 3).
+**What is 365?** 365 (<https://openstarling.com>) is StarlingMind's portal of free, open source apps for schools. For now it lists only StarlingMind's own apps, so part 2 is for people who run a portal themselves or work with StarlingMind. The portal's own code is not public: this repo holds only the template for an app, and you cannot set up a portal from it. Everyone else can take the code and run their app on its own (parts 1 and 3).
 
 An app runs in one of two modes:
 
@@ -211,6 +307,12 @@ An app runs in one of two modes:
 | AI | Your own AI service and key | 365's AI gateway; the app holds no key |
 | Paths | `/` | `/<slug>` (`basePath`) |
 | How to choose | Do not set `PORTAL_URL` | Set `PORTAL_URL` when you build and when you run |
+
+### Build a DD365 classroom activity
+
+After `pnpm install --frozen-lockfile`, run `pnpm classroom lab ../garden-lab` to make a new sibling project. Choose `lab`, `game`, `studio` or `tool`. Each includes a working example, lesson plans, assignments, local saving and PDF responses. The original demo remains available.
+
+[See the four examples, classroom walkthrough and authoring guide](classroom/README.md#english)
 
 ### 1. Run it on your machine
 
@@ -237,16 +339,7 @@ You need Node.js 24 and pnpm 10.
    cp .env.example .env.local
    ```
 
-5. Open `.env.local` in a text editor, remove the `#` in front of these three lines and fill in your own AI service (any OpenAI-compatible service works; all three are required and there is no default service). This is the format, with made-up values:
-
-   ```
-   AI_BASE_URL=https://api.example.com/v1
-   AI_API_KEY=your-key
-   AI_MODEL=model-name
-   ```
-
-   `AI_BASE_URL` is the service's `/v1` address; the app adds `/chat/completions` itself.
-
+5. Open `.env.local` in a text editor and paste your own OpenAI key after `AI_API_KEY=`. The other lines are filled in already; for another OpenAI-compatible service, the comments in the file say what to change. This file never goes into git, and it is the only place for the key.
 6. Start it:
 
    ```bash
@@ -255,15 +348,59 @@ You need Node.js 24 and pnpm 10.
 
 7. Open <http://localhost:3651> in a browser. The app is in your browser's language: English or Chinese, and Chinese when it is neither. Type something and press "Send" (「傳送」 in Chinese); the AI answers as it writes. No login.
 
-If the three values are not all set, the page still opens, but "Send" only shows "Something went wrong. Please try again."; the terminal says which one is missing.
+Without the key, the page still opens, but "Send" only shows "AI is not switched on here yet."; the terminal says what is missing.
 
 What to change next:
 
 - `app/page.tsx` (with `app/DemoForm.tsx`) is the demo page. Replace it with your own app and delete the demo's tests, `app/page.test.ts`, with it. The other tests depend neither on the demo page nor on the slug in `365.json`.
 - The other fields of `365.json` introduce the app in 365 (see the next part).
 - `lib/i18n.ts` holds every string on screen; each one needs `zh-HK` and `en`.
-- To call the AI on the server: `streamChat(user, messages)` (`lib/ai.ts`) returns a text stream; see `app/api/chat/route.ts`. Failures throw `AiError`, whose `code` is `credit_exhausted`, `rate_limited`, `ai_paused`, `usage_unavailable` and so on.
-- `pnpm test` runs the tests.
+- Delete what makes other apps: `classroom/`, `scripts/classroom.mjs`, its test, and the `classroom` line in `package.json`. Then run `pnpm remove esbuild @next/env qrcode-generator`, and delete their line under "Packages" in `AGENTS.md`.
+- To use AI, see "How AI works" below. An app without AI: set `usesAi` to `false` in `365.json`, and delete `app/api/chat/`.
+- `pnpm test` runs the tests. Among them, `rules.test.ts` checks that AI goes through `lib/ai.ts` only, that `usesAi` is right, that the repo holds no key, and that packages have exact versions.
+
+**Do you write code with an AI tool?** All the rules are in `AGENTS.md`: how to start from the template, AI, `.env`, git, packages, and the look. Claude Code (`CLAUDE.md`) and Cursor (`.cursor/rules/365-app.mdc`) are both led to it, so `AGENTS.md` is the only one to change.
+
+**Do without a server where you can.** StarlingMind's shared host looks at each app. When it has one page, the same for everybody but for the user's name, and no API of its own (besides the health check), no Server Action and no AI, it is answered from files, and any number of people can open it at once. Any other app needs a process of its own, which has to start first. So calculate and react in the browser, show the steps of a task on one page, and do not read the address's parameters, cookies, the date or data from elsewhere on the server: the browser can read all of these. Use WebP for pictures, at most 1 MB each and 5 MB for the whole app.
+
+### How AI works
+
+The browser calls a route of the app, the route calls `lib/ai.ts`, and that calls the AI. An app has only this one way:
+
+| | 365 mode | Standalone |
+|---|---|---|
+| Goes to | 365's AI gateway, and from there to OpenAI | `AI_BASE_URL` |
+| Key | The app has none; `lib/ai.ts` sends the user's identity token | Your own `AI_API_KEY` |
+| Model | The app's default in the portal, or one that the app names and may use | `AI_MODEL` |
+| Use | 365 counts it by the tokens that OpenAI reports, for that user and app, and takes it from the user's AI credit | Only your AI service knows |
+
+So under 365 an app does not count, store or show use: the bar on top shows what percentage the user has left, and 365's "Credit and usage" page the rest. A call that goes past `lib/ai.ts` (with OpenAI's SDK, for example) is not counted, so do not make one.
+
+To name a model, add `model` to the options of `streamChat()` or `chatJson()`, by the portal's name for it. The app gets that model when a super admin has ticked it for the app and it is switched on; otherwise the app's own default in the portal, or else the portal's default. The call is not refused because of the name, but the app is not told which model answered: `streamChat()` gives the text, `chatJson()` what `read` returns. Which models an app may use is set in the app's form in the portal, not in the app's code or `365.json`. The notes that `aiRoute` takes of files that do not fit into one request are written by the app's default model in the portal, whatever model the answer names. A copy on its own ignores the option: `AI_MODEL` decides there.
+
+There are only five things to use: `aiRoute()` makes the route, and in it `streamChat()` gets a text, or `chatJson()` gets data in the shape of a JSON schema (a quiz, for example); in the browser `useAnswer()` shows the answer, and `<AiNotice>` says why there is none. See `app/api/chat/route.ts` and `app/DemoForm.tsx` for an example, and "AI" in `AGENTS.md` for the rules.
+
+#### Pictures, folders, PDF, documents and video
+
+A user can add files or a whole folder to a question, of any size and number. The demo page has it all: `question` in the route, `<FilePicker>` on the page, and `ask(body, files)`.
+
+| File | What the AI gets |
+|---|---|
+| Photo, screenshot | Every pixel (up to about 30 million), so that small print can be read. Where it was taken is not sent |
+| PDF | A picture of each page, and the text on it; a scan at a higher resolution |
+| Word, PowerPoint, Excel, OpenDocument (`.odt`, `.odp`, `.ods`) | The text, tables, the numbers of charts, speaker's notes, and the pictures inside |
+| Old Office (`.doc`, `.ppt`, `.xls`), RTF, Pages, Keynote, Numbers | The text, tables and speaker's notes. Pictures and charts inside are not read, and the AI is told so; to have them read, save the file as a PDF first |
+| Video | A picture a second, at most 300 for one video, each with its time. The sound is not read |
+| Text, CSV, HTML, email (`.eml`), subtitles, code | As it is, also in Big5 and UTF-16 |
+
+- **The browser reads the files.** None is stored on the app's server. Only the pictures and texts that were read are sent, through the app and 365, to OpenAI.
+- **What does not fit into one request goes in parts.** The AI takes notes on each part, and answers from the notes. After a failure, "Send" goes on with the parts that are missing; what was read is not paid for again.
+- **The AI knows a file by its number,** and by its name only when the user writes the name in the question, because the name is often a pupil's.
+- **The AI gets what a reader of the page gets.** Hidden text in Word, RTF and `.odt` is not given to it, and nor is text that was deleted while changes were followed; a hidden sheet is read. Comments are read, but not those of `.xlsx`, `.pptx` and `.ppt`. A date or a time is given as far as its cell shows it: only the month where there is only the month, and hours for `[h]:mm`. A symbol of the font Symbol becomes its letter, such as Ω or ≤.
+- **What is not read, the AI is told:** the comments of those three kinds, the unit beside a number (a currency, for example), the totals of a pivot table in Numbers, and a symbol that only its own font explains, for which the AI gets a �. Hidden text in `.ods` and `.odp` is read like the rest, and the AI is told that there may be some, but not which it is. When the answer depends on these, save the file as a PDF first.
+- **A file that cannot be read** says beside it why, and what to do, and the others are read. Not supported are files with a password, sound recordings, zips, links to anything at Google (such as `.gdoc`, `.gsheet`, `.gform`), formats of Office from before 1997 (Word 95, PowerPoint 95, Excel 4 or older), and Word, PowerPoint, Excel, RTF, OpenDocument, Pages, Keynote and Numbers files with more than 50 million characters of text. A plain text, such as a CSV, may have any number of characters, but not more than 500 MB. Pages, Keynote and Numbers files are read from the versions of 2013 on; one without text gives only the picture of its first page, and an older one is read when it has a PDF preview inside. Safari reads the HEIC photos of an iPhone; for Chrome they have to be JPEG first.
+- **Standalone:** the model has to understand pictures. `gpt-6-luna` does. If yours does not know `detail: original`, set `AI_PICTURE_DETAIL=high` in the environment.
+- **An app without AI** has this code too, but no browser gets it: with `usesAi` set to `false` the build leaves out what reads a PDF.
 
 ### 2. Put it into 365
 
@@ -282,9 +419,56 @@ What to change next:
    | `licence` | The licence, for example `MIT`. |
    | `repoUrl` | This app's GitHub address, in the form `https://github.com/<owner>/<repo>`. The footer link "View the source on GitHub" and the "copy this app" link shown when credit runs out both go there. |
    | `author` | The author's name (optional). |
-   | `screenshots` | An array of screenshot addresses, each starting with `https://`, at most 10; it may be empty. |
+   | `screenshots` | An array of screenshot addresses, at most 10; it may be empty. Each is the address of a file in this repository (see below). |
+   | `languages` | The languages of the app's own content (optional): `zh`, `en`, or both. The directory shows them as tags, and visitors can filter by them. The portal's own page about the app is always in both languages, whatever this says. |
 
-   You can also add `icon` (an `https://` address of an icon, optional).
+   You can also add `guide` (for teachers, see below) and `icon` (the address of an icon, optional), which is a file in this repository as well.
+
+   **Pictures go into the repository.** The app is open source, so its icon and its screenshots are files in this repository, for example under `catalogue/`: whoever copies the app then has them too. `365.json` names them by the address from which GitHub serves the file itself: `https://raw.githubusercontent.com/<owner>/<repo>/main/catalogue/icon.png`. Do not use an address of another site or of a storage service; the portal's admin pages mark a picture that is not in the repository.
+
+   **For teachers: `guide` (optional).** The words with which a teacher finds the app, how a lesson uses it, what they ask, and files to take along. The portal shows it on the app's page: the first file is at the very top, and nobody has to sign in for it. Each part is optional; a text that is there is there in both languages, and only `search` may have one language alone.
+
+   ```json
+   "guide": {
+     "search": {
+       "zh-HK": ["A4", "目標設定", "新年目標", "班主任課", "習慣養成", "工作紙", "學習單"],
+       "en": ["goal setting", "habit tracker", "printable"]
+     },
+     "classroom": {
+       "zh-HK": "適合班主任課。學生先選一個目標，寫下第一步……",
+       "en": "For a class teacher's period. Each student picks a goal and writes a first step…"
+     },
+     "faq": [
+       {
+         "question": { "zh-HK": "要用甚麼紙列印？", "en": "What paper does it need?" },
+         "answer": { "zh-HK": "A4，直向。目標卡和整個月的日期格印在同一張紙上。", "en": "A4, upright. The card and the month's stamp chart are on one sheet." }
+       }
+     ],
+     "materials": [
+       {
+         "url": "https://raw.githubusercontent.com/<owner>/<repo>/main/catalogue/print/blank.pdf",
+         "name": { "zh-HK": "黑白手寫目標卡（A4）", "en": "Blank goal card in Chinese (A4)" }
+       }
+     ]
+   }
+   ```
+
+   | Part | Limit | Where it goes |
+   |---|---|---|
+   | `search` | 15 in each language, 40 characters each | Only the search of the 365 directory; it is never on a page |
+   | `classroom` | 1200 characters | "In class" on the app's page |
+   | `faq` | 6; question 120 characters, answer 600 | "Questions" on the app's page |
+   | `materials` | 6; name 80 characters | "Demo and materials" on the app's page. Only a `.pdf`, `.docx`, `.pptx` or `.zip` in this repository, at an address like that of a picture, and with `main` in it: nobody has approved a file on another branch |
+
+   How to write it:
+
+   - Only what the app does today. No praise, and no promise about results.
+   - Words that a teacher would really type. Where Hong Kong and Taiwan use different ones (工作紙, 學習單), both, if they fit into a sentence. Sentences, not a list of words.
+   - Google does not see `search`, so a word that matters is in `description`, `classroom` or `faq` too.
+   - How long it takes, for whom it is, and what has to be printed or prepared.
+   - No question whose answer is the same for every app.
+
+   With one mistake the portal takes nothing of the `guide`, and goes on showing the last one that was right. `pnpm test` (`lib/guide.test.ts`) says before that where the mistake is. The portal reads StarlingMind's `365-app-NNN-…` by itself within a day of a merge into `main`; for any other app, or to have it at once, a super admin presses "Read now" on the app's edit page.
 
 2. **Put the code in a public GitHub repo, with `365.json` on the default branch.** The portal reads `365.json` from there, and publishing needs a public repo.
 
@@ -304,6 +488,14 @@ What to change next:
 
    - On GitHub: the repository variables `AZURE_WEBAPP_NAME` (the web app's name) and `PORTAL_URL` (the portal's address: `https://` and the host name, with nothing after it); the secret `AZURE_WEBAPP_PUBLISH_PROFILE` in the environment `production` (the whole text of the web app's publish profile).
    - On the web app: Node 24; the startup command `HOSTNAME=0.0.0.0 node server.js`; the app settings `PORTAL_URL` (the same value), `WEBSITE_RUN_FROM_PACKAGE` = `1` and `SCM_DO_BUILD_DURING_DEPLOYMENT` = `false`; "SCM Basic Auth Publishing Credentials" switched on, or the publish profile is refused; the health check path `/<slug>/api/health`.
+
+   One command sets all of this up. Sign in with `az login` and `gh auth login`, then in the app's folder:
+
+   ```bash
+   pnpm setup:deploy --app <web app name> --group <resource group> --plan <App Service plan> --portal https://365.example.com
+   ```
+
+   As it stands it only reads, and lists what it would change; add `--apply` to make the changes. What is right already is left alone, so it can be run again at any time. It creates the web app if there is none, gives it the settings above, and makes it accept HTTPS only and no FTP. On GitHub it sets the two variables, creates the environment `production` that only `main` may use, stores the publish profile as its secret, and adds a rule that protects `main`, unless it is protected already. The publish profile is a password for the web app: it goes from `az` straight to `gh`, and is never shown or written to a file. The health check path and Always On are set only once the app answers, so run the command once more after the first deployment. `--only azure` or `--only github` does one half, so that two people can each do theirs; the GitHub half reads the publish profile, and so needs `az` too. Creating the environment and protecting `main` may take an admin of the repository.
 
    Any host needs:
 
@@ -340,7 +532,7 @@ Opened directly, <http://localhost:3651/demo> has no identity token signed by th
 
 ### 3. Host it yourself
 
-Standalone mode needs only three environment variables: `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`, pointing at any OpenAI-compatible service. Do not set `PORTAL_URL`.
+Standalone mode needs three environment variables: `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`, pointing at any OpenAI-compatible service. `AI_REASONING_EFFORT` is optional; `.env.example` says when you need it. Do not set `PORTAL_URL`.
 
 ```bash
 pnpm install
@@ -377,7 +569,7 @@ Every app shares one domain, so these rules apply. The template already follows 
 3. **All links and assets go through `basePath`;** client code builds API URLs from `process.env.NEXT_PUBLIC_BASE_PATH` (for example `` `${process.env.NEXT_PUBLIC_BASE_PATH}/api/chat` ``). In 365 mode the app lives under `/<slug>` and standalone under `/`, so this one form is right in both.
 4. **Links to the portal or to other apps are a plain `<a>`, not `<Link>`.** Moving between apps must be a full page load; `<Link>` only changes pages inside one app.
 5. **Never send `x-365-identity` (the user's token) to the browser, into a client component, a response or a log.** Anyone holding it can act as that user and spend their AI credit. The `token` that `getUser()` returns stays on the server.
-6. **Do not set cookies with path `/`; browser storage keys go through `storageKey()` (`lib/storage.ts`).** Every app on the domain can read all browser storage and cookies: `storageKey()` only stops keys overwriting each other and hides nothing, so nothing private goes there. Browser storage also outlives sign-out, so on a shared school computer the next person sees it: keep what users type (prompts, drafts) out of it too. The demo stores nothing.
+6. **Do not set cookies with path `/`; browser storage keys go through `storageKey()` (`lib/storage.ts`).** Every app on the domain can read all browser storage and cookies: `storageKey()` only stops keys overwriting each other and hides nothing, so nothing private goes there. Browser storage also outlives sign-out, so on a shared school computer the next person sees it: keep what users type (prompts, drafts) out of it too. The demo stores nothing. The one exception is work that the user has chosen to keep, through `lib/kept-work.ts` only: it stays on this device, and goes into the user's 365 account too when a super admin has allowed that in the app's form at the portal (`lib/portal-shelf.ts`). Nothing private goes into it, because other scripts at the portal's address can read, change and delete that work too. "Work that stays" in `AGENTS.md` says more about it, and how it is done.
 7. **API routes that change anything require `content-type: application/json`,** as `app/api/chat/route.ts` does. A cross-site HTML form cannot send that type, so this stops requests forged by other websites. It does not stop other apps on the same domain, which can call your routes as the visitor (so rule 1's `getUser()` check still applies, and only trusted apps are added).
 8. **`next/image` works but is unoptimised** (already set in `next.config.ts`). Under the portal, Next.js's image optimiser cannot fetch the app's own images.
 9. **An app cannot have a service worker,** so it has no offline mode and no push messages, and cannot use a PWA plugin that depends on one. Every app shares the portal's address, so one app's service worker could answer for the portal's own pages, and it would stay in the browser after the app is taken down. The portal therefore answers 403 when the browser downloads a service worker's script, and `navigator.serviceWorker.register()` rejects. Code that registers one must handle that (for example with `.catch()`), so that the page still works. Standalone mode is not affected.

@@ -1,3 +1,4 @@
+import { readFileSync as sourceText } from 'node:fs'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { deviceSite } from '../lib/device-entry'
 import { newVault, unlock, saveVersion, openVersion, checkHead } from '../lib/device-vault'
@@ -211,4 +212,12 @@ describe('001 private device', () => {
     expect(Object.keys(dailyWords.en).length).toBeGreaterThan(25)
     for (const text of Object.values(dailyWords.en)) expect(String(text)).not.toMatch(/\p{Script=Han}/u)
   })
+})
+
+it('keeps private notebooks outside the shared template stores', () => {
+  const lesson = sourceText('public/work/main.js', 'utf8')
+  expect(lesson).not.toMatch(/indexedDB|api\/store\/|x-365-place/)
+  const entry = sourceText('app/Classroom.tsx', 'utf8')
+  expect(entry).toContain("device.kind === 'local' && !process.env.NEXT_PUBLIC_BASE_PATH")
+  expect(entry).not.toMatch(/browserShelf|portalShelf|keepWork/)
 })
