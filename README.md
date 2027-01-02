@@ -103,3 +103,9 @@ Choose Tutorial on the toolbar for a walkthrough of the current activity. Locate
 3. On a personal device check the saved state, lock and reopen. On shared devices save the project under Files and find the latest file before leaving. If you cancel the download, save again.
 
 The compact tab icon is `lesson/mark.svg`. The directory crops `catalogue/icon.png`. Check the image URLs in `365.json` after the reviewed branch is merged and public. For existing listings, verify the portal's own image fields too. Edit prompts in `lib/i18n.ts` and subject bindings in `lesson/room/routes.mjs`. The language control applies to the shared tools and supported lesson screens.
+
+## 365 範本與私隱 / Template and privacy
+
+本版沿用個人裝置的加密記錄與作品檔格式。入口的共用儲存不會收到目標卡、相片或錄音。教師可從目錄的課堂用法及常見問題查閱一月的列印教材。課堂沒有啟用 AI。
+
+The personal edition keeps its encrypted notebook and the same project files. Goal cards, photos and recordings stay out of the shared template stores. The catalogue guide links to the January print materials. This activity does not use AI.
